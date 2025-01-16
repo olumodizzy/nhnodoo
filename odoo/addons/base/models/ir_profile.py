@@ -40,11 +40,15 @@ class IrProfile(models.Model):
     sql_count = fields.Integer('Queries Count')
     traces_async = fields.Text('Traces Async', prefetch=False)
     traces_sync = fields.Text('Traces Sync', prefetch=False)
+    others = fields.Text('others', prefetch=False)
     qweb = fields.Text('Qweb', prefetch=False)
     entry_count = fields.Integer('Entry count')
 
     speedscope = fields.Binary('Speedscope', compute='_compute_speedscope')
     speedscope_url = fields.Text('Open', compute='_compute_speedscope_url')
+
+    config_url = fields.Text('Open profiles config', compute='_compute_config_url')
+    has_memory = fields.Boolean('Has Memory Profile', compute='_compute_has_memory')
 
     @api.autovacuum
     def _gc_profile(self):
@@ -53,6 +57,31 @@ class IrProfile(models.Model):
         records = self.sudo().search(domain, limit=GC_UNLINK_LIMIT)
         records.unlink()
         return len(records), len(records) == GC_UNLINK_LIMIT  # done, remaining
+
+    def _compute_has_memory(self):
+        for profile in self:
+            profile.has_memory = bool(profile.others and json.loads(profile.others).get("memory"))
+
+    def _generate_memory_profile(self, params):
+        memory_graph = []
+        memory_limit = params.get('memory_limit', 0)
+        forbidden_substrings = ["/.", "python"]
+        for profile in self:
+            if profile.others:
+                memory = json.loads(profile.others).get("memory", "[{}]")
+                memory_tracebacks = json.loads(memory)[:-1]
+                for entry in memory_tracebacks:
+                    memory_graph.append({
+                        "samples": [
+                            sample for sample in entry["memory_tracebacks"]
+                            if sample.get("size", False) >= memory_limit
+                        ]
+                    , "start": entry["start"]})
+        return memory_graph
+
+    def _compute_config_url(self):
+        for profile in self:
+            profile.config_url = f'/web/profile_config/{profile.id}'
 
     @api.depends('init_stack_trace')
     def _compute_speedscope(self):
@@ -72,6 +101,7 @@ class IrProfile(models.Model):
             'sql_density_profile' : str2bool(params.get('sql_density_profile', False)),
             'frames_profile' : str2bool(params.get('frames_profile', False)),
             'profile_aggregation_mode': params.get('profile_aggregation_mode', 'tabs'),
+            'memory_limit': int(params.get('memory_limit', 0))
         }
 
     def _generate_speedscope(self, params):
