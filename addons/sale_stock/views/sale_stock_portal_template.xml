@@ -106,4 +106,46 @@
         </div>
     </template>
 
+    <template id="sale_portal_orders_shipping_status_inherit_sale_stock"
+        name="Portal Order Shipping Status Column"
+        inherit_id="sale.portal_my_orders">
+        <xpath expr="//th[@name='order_total']" position="before">
+            <th class="text-end">Shipping Status</th>
+        </xpath>
+        <xpath expr="//td[@name='order_amount_total']" position="before">
+            <td class="text-end">
+                <span
+                    t-if="order.delivery_status == 'pending'"
+                    class="badge rounded-pill text-bg-warning"
+                >
+                    Not Delivered
+                </span>
+                <span
+                    t-elif="order.delivery_status == 'partial'"
+                    class="badge rounded-pill text-bg-info"
+                >
+                    Partially Delivered
+                </span>
+                <span
+                    t-elif="order.delivery_status == 'full'"
+                    class="badge rounded-pill text-bg-success"
+                >
+                    Delivered
+                </span>
+                <span
+                    t-elif="order.delivery_status == 'started'"
+                    class="badge rounded-pill text-bg-primary"
+                >
+                    Started
+                </span>
+                <span
+                    t-else=""
+                    class="badge rounded-pill text-bg-danger"
+                >
+                    Not Available
+                </span>
+            </td>
+        </xpath>
+    </template>
+
 </odoo>
