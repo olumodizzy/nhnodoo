@@ -765,6 +765,7 @@ registry.category("web_tour.tours").add("test_fiscal_position_tax_group_labels",
         ].flat(),
 });
 
+<<<<<<< 16d5e42baab17a83e0bf71edc59913a7e4b0f3ef
 registry.category("web_tour.tours").add("test_one_attribute_value_scan_barcode", {
     steps: () =>
         [
@@ -792,6 +793,41 @@ registry.category("web_tour.tours").add("test_product_long_press", {
         ].flat(),
 });
 
+||||||| b245cf7edafa3e3e272db9ae64d0afebdb5ede09
+=======
+registry.category("web_tour.tours").add("test_barcode_search_attributes_preset", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+
+            ProductScreen.searchProduct("12341357"),
+            ProductScreen.productIsDisplayed("Product with Attributes", 0),
+            ProductScreen.clickDisplayedProduct("Product with Attributes"),
+            ProductScreen.selectedOrderlineHas(
+                "Product with Attributes",
+                "1.0",
+                "10.0",
+                "Value 1, Value 3, Value 5, Value 7"
+            ),
+
+            ProductScreen.searchProduct("123424689"),
+            ProductScreen.productIsDisplayed("Product with Attributes", 0).map(negateStep),
+            ProductScreen.searchProduct("12342468"),
+            ProductScreen.productIsDisplayed("Product with Attributes", 0),
+            ProductScreen.clickDisplayedProduct("Product with Attributes"),
+            ProductScreen.selectedOrderlineHas(
+                "Product with Attributes",
+                "1.0",
+                "10.0",
+                "Value 2, Value 4, Value 6, Value 8"
+            ),
+
+            Chrome.endTour(),
+        ].flat(),
+});
+
+>>>>>>> b702f12543d66f1cb4c5d6d639f072b518214ec2
 registry.category("web_tour.tours").add("test_remove_archived_product_from_cache", {
     steps: () =>
         [
