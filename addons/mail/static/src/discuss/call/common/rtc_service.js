@@ -722,6 +722,12 @@ export class Rtc extends Record {
         }
     }
 
+    async toggleCameraFacingMode() {
+        this.store.settings.cameraFacingMode =
+            this.store.settings.cameraFacingMode === "user" ? "environment" : "user";
+        await this.toggleVideo("camera", { force: true, refreshStream: true });
+    }
+
     async toggleDeafen() {
         if (this.selfSession.is_deaf) {
             await this.undeafen();
@@ -1829,7 +1835,9 @@ export class Rtc extends Record {
                 } else {
                     closeStream(this.state.sourceCameraStream);
                     sourceStream = await sourceWindow.navigator.mediaDevices.getUserMedia({
-                        video: this.store.settings.cameraConstraints,
+                        video: {
+                            ...this.store.settings.cameraConstraints,
+                        },
                     });
                 }
             }
@@ -1863,6 +1871,10 @@ export class Rtc extends Record {
             outputTrack.addEventListener("ended", async () => {
                 await this.toggleVideo(type, { force: false });
             });
+            if (type === "camera") {
+                const settings = outputTrack.getSettings();
+                this.store.settings.cameraFacingMode = settings.facingMode;
+            }
         }
         if (this.store.settings.useBlur && type === "camera") {
             try {
