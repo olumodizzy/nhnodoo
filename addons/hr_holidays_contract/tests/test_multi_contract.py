@@ -285,7 +285,13 @@ class TestHolidaysMultiContract(TestHolidayContract):
         leave_type = self.env['hr.leave.type'].create({
             'name': 'Leave Type',
             'time_type': 'leave',
+<<<<<<< 16d5e42baab17a83e0bf71edc59913a7e4b0f3ef
             'requires_allocation': True,
+||||||| de4be5221229b55a72b90dc725f687bf10b01c96
+            'requires_allocation': 'yes',
+=======
+            'requires_allocation': 'no',
+>>>>>>> 59ecc3059b56e8895bd1d6e0b41a5a1d2c8618e5
             'leave_validation_type': 'hr',
             'request_unit': 'day',
         })
