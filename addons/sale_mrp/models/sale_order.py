@@ -20,7 +20,7 @@ class SaleOrder(models.Model):
     @api.depends('stock_reference_ids.production_ids')
     def _compute_mrp_production_ids(self):
         for sale in self:
-            sale.mrp_production_ids = sale.stock_reference_ids.production_ids
+            sale.mrp_production_ids = sale.stock_reference_ids.production_ids.filtered(lambda mo: mo.sale_line_id.order_id == sale)
             sale.mrp_production_count = len(sale.mrp_production_ids)
 
     def action_view_mrp_production(self):

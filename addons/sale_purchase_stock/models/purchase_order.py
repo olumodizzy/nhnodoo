@@ -12,8 +12,7 @@ class PurchaseOrder(models.Model):
         super()._compute_sale_order_count()
 
     def _get_sale_orders(self):
-        sales = self.reference_ids.sale_ids
-        return super()._get_sale_orders() | sales
+        return super()._get_sale_orders() | self.reference_ids.sale_ids
 
 
 class PurchaseOrderLine(models.Model):
@@ -22,9 +21,12 @@ class PurchaseOrderLine(models.Model):
     def _prepare_stock_moves(self, picking):
         res = super()._prepare_stock_moves(picking)
         for re in res:
-            re['sale_line_id'] = self.sale_line_id.id
+            if self.sale_line_id and not self.location_final_id:
+                final_loc = self.env['stock.location'].browse(self.location_final_id)
+                if final_loc.usage == 'customer':
+                    re['sale_line_id'] = self.sale_line_id.id
             if self.sale_line_id.route_ids:
-               re['route_ids'] = [Command.link(route_id) for route_id in self.sale_line_id.route_ids.ids]
+                re['route_ids'] = [Command.link(route_id) for route_id in self.sale_line_id.route_ids.ids]
         return res
 
     def _find_candidate(self, product_id, product_qty, product_uom, location_id, name, origin, company_id, values):

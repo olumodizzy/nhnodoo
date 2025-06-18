@@ -16,7 +16,7 @@ class MrpProduction(models.Model):
     @api.depends('reference_ids.sale_ids', 'sale_line_id.order_id')
     def _compute_sale_order_count(self):
         for production in self:
-            production.sale_order_count = len(production.reference_ids.sale_ids + production.sale_line_id.order_id)
+            production.sale_order_count = len(production.reference_ids.sale_ids | production.sale_line_id.order_id)
 
     def action_view_sale_orders(self):
         self.ensure_one()
