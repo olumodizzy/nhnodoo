@@ -425,10 +425,18 @@ patch(PosStore.prototype, {
         await this.updatePrograms();
         if (rewardsToApply.length == 1) {
             const reward = rewardsToApply[0];
+<<<<<<< 43d3fbbfd6b0c5e471c6ce45e2c5ad62fae52819:addons/pos_loyalty/static/src/app/services/pos_store.js
             for (const id of productIds) {
                 const product = this.models["product.product"].get(id);
                 order._applyReward(reward.reward, reward.coupon_id, { product });
             }
+||||||| af38f17ba299480f5b2f3204d97a09cbf5087721:addons/pos_loyalty/static/src/overrides/models/pos_store.js
+            order._applyReward(reward.reward, reward.coupon_id, { product });
+=======
+            order._applyReward(reward.reward, reward.coupon_id, {
+                product: result.product_id,
+            });
+>>>>>>> 4476cec6e72f0c4abc5e7cfc38ce59ae0ded0f76:addons/pos_loyalty/static/src/overrides/models/pos_store.js
         }
         this.updateRewards();
 
