@@ -28,7 +28,7 @@ function openUserProfileAtSecurityTab() {
         run: 'click',
     }, {
         content: "Switch to security tab",
-        trigger: 'a[role=tab]:contains("Account Security")',
+        trigger: 'a[role=tab]:contains("Security")',
         run: 'click',
     }];
 }
@@ -45,14 +45,14 @@ function closeProfileDialog({content, totp_state}) {
     switch (totp_state) {
     case true: trigger = 'button[name=action_totp_disable]'; break;
     case false: trigger = 'button[name=action_totp_enable_wizard]'; break;
-    case undefined: trigger = 'button.o_auth_2fa_btn'; break;
+    case undefined: trigger = 'div:contains("Two-factor Authentication") + button'; break;
     default: throw new Error(`Invalid totp state ${totp_state}`)
     }
 
     return [{
         content,
         //TODO: remove when PIPU macro PR is merged: https://github.com/odoo/odoo/pull/194508
-        trigger: 'a[role=tab]:contains("Account Security").active',
+        trigger: 'a[role=tab]:contains("Security").active',
         async run(helpers) {
             await waitFor(trigger, { timeout: 5000 });
             const modal = document.querySelector(".o_dialog");
@@ -78,7 +78,7 @@ registry.category("web_tour.tours").add('totp_tour_setup', {
     steps: () => [...openUserProfileAtSecurityTab(), {
     content: "Open totp wizard",
     //TODO: remove when PIPU macro PR is merged: https://github.com/odoo/odoo/pull/194508
-    trigger: 'a[role=tab]:contains("Account Security").active',
+    trigger: 'a[role=tab]:contains("Security").active',
     async run(actions) {
         const el = await waitFor('button[name=action_totp_enable_wizard]', { timeout: 5000 });
         await actions.click(el);
@@ -286,7 +286,7 @@ registry.category("web_tour.tours").add('totp_login_device', {
 ...openUserProfileAtSecurityTab(),
 {
     content: "Open totp wizard",
-    trigger: 'a[role=tab]:contains("Account Security").active',
+    trigger: 'a[role=tab]:contains("Security").active',
 },
 {
     trigger: "button[name=action_totp_disable]",
@@ -406,8 +406,8 @@ registry.category("web_tour.tours").add('totp_admin_disables', {
     trigger: "td.o_data_cell:contains(test_user)",
     run: "click",
 }, {
-    content: "go to Account security Tab",
-    trigger: "a.nav-link:contains(Account Security)",
+    content: "go to Security Tab",
+    trigger: "a.nav-link:contains(Security)",
     run: "click",
 }, {
     content: "check 2FA button",
