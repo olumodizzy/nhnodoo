@@ -9,7 +9,7 @@ class ProjectTemplateCreateWizard(models.TransientModel):
         res = []
         template = self.env['project.project'].browse(self.env.context.get('template_id'))
         if template:
-            res = [Command.create({'role_id': role.id}) for role in template.task_ids.role_ids]
+            res = [Command.create({'role_id': role.id, 'is_default': True}) for role in template.task_ids.role_ids]
         return res
 
     name = fields.Char(string="Name", required=True)
@@ -19,6 +19,17 @@ class ProjectTemplateCreateWizard(models.TransientModel):
     alias_domain_id = fields.Many2one("mail.alias.domain", string="Alias Domain")
     template_id = fields.Many2one("project.project", default=lambda self: self.env.context.get('template_id'))
     role_to_users_ids = fields.One2many('project.template.role.to.users.map', 'wizard_id', default=_default_role_to_users_ids)
+
+    selected_role_ids = fields.Many2many(
+        'project.role',
+        compute='_compute_selected_role_ids',
+        help="Used for domain filtering in role_id field"
+    )
+
+    @api.depends('role_to_users_ids.role_id')
+    def _compute_selected_role_ids(self):
+        for wizard in self:
+            wizard.selected_role_ids = wizard.role_to_users_ids.mapped('role_id')
 
     def _get_template_whitelist_fields(self):
         """
@@ -67,3 +78,4 @@ class ProjectTemplateRoleToUsersMap(models.TransientModel):
     wizard_id = fields.Many2one('project.template.create.wizard', export_string_translation=False)
     role_id = fields.Many2one('project.role', string='Project Role', required=True)
     user_ids = fields.Many2many('res.users', string='Assignees', domain=[('share', '=', False), ('active', '=', True)])
+    is_default = fields.Boolean(string='Is Default', default=False)
