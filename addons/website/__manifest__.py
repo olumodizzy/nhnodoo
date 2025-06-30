@@ -41,6 +41,7 @@
         'data/website_visitor_cron.xml',
         'data/digest_data.xml',
         'views/website_technical_views.xml',
+        'views/website_templates_svg.xml',
         'views/website_templates.xml',
         'views/snippets/snippets.xml',
         'views/snippets/s_framed_intro.xml',
