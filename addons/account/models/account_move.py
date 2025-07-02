@@ -3728,6 +3728,24 @@ class AccountMove(models.Model):
                 moves_details="\n".join(moves_details),
             )
 
+    def _get_message_create_valid_field_names(self):
+        valid_field_names = super()._get_message_create_valid_field_names()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            valid_field_names.add('pinned_at')
+        except AccessError:
+            pass
+        return valid_field_names
+
+    def _get_allowed_message_post_params(self):
+        params = super()._get_allowed_message_post_params()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            params.add('pinned_at')
+        except AccessError:
+            pass
+        return params
+
     @api.ondelete(at_uninstall=False)
     def _unlink_forbid_parts_of_chain(self):
         """ For a user with Billing/Bookkeeper rights, when the fidu mode is deactivated,

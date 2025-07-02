@@ -521,6 +521,7 @@ export class Store extends BaseStore {
             mentionedChannels,
             mentionedPartners,
             mentionedRoles,
+            pinned_at,
         } = postData;
         const subtype = isNote ? "mail.mt_note" : "mail.mt_comment";
         const validMentions = this.getMentionsFromText(body, {
@@ -547,6 +548,7 @@ export class Store extends BaseStore {
             body: await prettifyMessageContent(body, { validMentions }),
             email_add_signature: emailAddSignature,
             message_type: "comment",
+            pinned_at: pinned_at,
             subtype_xmlid: subtype,
         };
         if (attachments.length) {

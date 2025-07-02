@@ -738,11 +738,12 @@ export class Composer extends Component {
         const thread = toRaw(this.props.composer.thread);
         const postThread = toRaw(this.thread);
         const post = postThread.post.bind(postThread, value, postData, extraData);
+        let message;
         if (postThread.model === "discuss.channel") {
             // feature of (optimistic) temp message
             post();
         } else {
-            await post();
+            message = await post();
         }
         if (thread.model === "mail.box") {
             this.notifySendFromMailbox();
@@ -752,6 +753,7 @@ export class Composer extends Component {
         this.props.composer.replyToMessage = undefined;
         this.props.composer.emailAddSignature = true;
         this.props.composer.thread.additionalRecipients = [];
+        return message;
     }
 
     async editMessage() {
