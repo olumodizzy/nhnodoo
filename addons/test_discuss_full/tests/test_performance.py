@@ -392,9 +392,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                     "id": self.user_root.partner_id.id,
                     "im_status": "bot",
                     "im_status_access_token": self.user_root.partner_id._get_im_status_access_token(),
-                    "is_company": False,
                     "main_user_id": self.user_root.id,
                     "name": "OdooBot",
+                    "parent_id": False,
                     "write_date": fields.Datetime.to_string(self.user_root.partner_id.write_date),
                 },
                 {
@@ -1590,9 +1590,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "online",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "Ernest Employee",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
             if also_livechat:
@@ -1614,10 +1614,10 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "is_public": False,
                 "main_user_id": user.id,
                 "name": "test1",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
             if also_livechat:
@@ -1642,9 +1642,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "test2",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
         if user == self.users[3]:
@@ -1655,9 +1655,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "test3",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(self.users[3].partner_id.write_date),
             }
         if user == self.users[12]:
@@ -1668,9 +1668,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "test12",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
         if user == self.users[14]:
@@ -1681,9 +1681,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "test14",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
         if user == self.users[15]:
@@ -1694,18 +1694,18 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "id": user.partner_id.id,
                 "im_status": "offline",
                 "im_status_access_token": user.partner_id._get_im_status_access_token(),
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "test15",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
         if user == self.user_root:
             return {
                 "avatar_128_access_token": user.partner_id._get_avatar_128_access_token(),
                 "id": user.partner_id.id,
-                "is_company": False,
                 "main_user_id": user.id,
                 "name": "OdooBot",
+                "parent_id": False,
                 "write_date": fields.Datetime.to_string(user.partner_id.write_date),
             }
         if guest:
