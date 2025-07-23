@@ -34,15 +34,15 @@ export class MailCoreWeb {
             const { "mail.message": messages = [] } = this.store.insert(payload);
             /** @type {import("models").Message} */
             const message = messages[0];
-            const inbox = this.store.inbox;
-            if (notifId > inbox.counter_bus_id) {
-                inbox.counter++;
-            }
-            inbox.messages.add(message);
-            if (message.thread && notifId > message.thread.message_needaction_counter_bus_id) {
-                message.thread.message_needaction_counter++;
-            }
+            this.addMessageToInbox(message, notifId);
             this.store.env.services["mail.out_of_focus"].notify(message);
+        });
+        this.busService.subscribe("mail.message/move_to_inbox", (payload, { id: notifId }) => {
+            const { "mail.message": messages = [] } = this.store.insert(payload);
+            /** @type {import("models").Message} */
+            const message = messages[0];
+            this.addMessageToInbox(message, notifId);
+            this.store.history.messages.delete(message);
         });
         this.busService.subscribe("mail.message/mark_as_read", (payload, { id: notifId }) => {
             const { message_ids: messageIds, needaction_inbox_counter } = payload;
@@ -62,7 +62,8 @@ export class MailCoreWeb {
                 if (
                     thread &&
                     message.needaction &&
-                    notifId > thread.message_needaction_counter_bus_id
+                    notifId > thread.message_needaction_counter_bus_id &&
+                    thread.message_needaction_counter > 0
                 ) {
                     thread.message_needaction_counter--;
                 }
@@ -80,6 +81,20 @@ export class MailCoreWeb {
                 inbox.fetchMoreMessages();
             }
         });
+    }
+    /**
+     * @param {import("models").Message} message
+     * @param {number} notifId the bus notification id
+     */
+    addMessageToInbox(message, notifId) {
+        const inbox = this.store.inbox;
+        if (notifId > inbox.counter_bus_id) {
+            inbox.counter++;
+        }
+        inbox.messages.add(message);
+        if (message.thread && notifId > message.thread.message_needaction_counter_bus_id) {
+            message.thread.message_needaction_counter++;
+        }
     }
 }
 

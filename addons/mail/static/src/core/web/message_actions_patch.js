@@ -28,6 +28,19 @@ export function messageActionOpenFullComposer(title, context, component) {
 }
 
 messageActionsRegistry
+    .add("move-to-inbox", {
+        /** @param {import("@mail/core/common/message").Message} component */
+        condition: (component) =>
+            component.props.message.canMoveToInbox(component.props.thread, component.env.inChatter),
+        icon: "fa fa-eye-slash",
+        name: _t("Move to Inbox"),
+        onSelected: async (component) => {
+            await component.env.services.orm.silent.call("mail.message", "move_to_inbox", [
+                [component.props.message.id],
+            ]);
+        },
+        sequence: 40,
+    })
     .add("reply-all", {
         condition: (component) => component.props.message.canReplyAll(component.props.thread),
         icon: "fa fa-reply",
