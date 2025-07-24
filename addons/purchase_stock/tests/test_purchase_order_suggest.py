@@ -113,8 +113,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for last week.
         one_week_ago = today - relativedelta(weeks=1)
         context = {
-            'monthly_demand_start_date': one_week_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': one_week_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 0)
         self.assertEqual(product_2.with_context(context).monthly_demand, 5)
@@ -122,8 +122,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for last three months.
         three_months_ago = today - relativedelta(months=3)
         context = {
-            'monthly_demand_start_date': three_months_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': three_months_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 25)
         self.assertEqual(product_2.with_context(context).monthly_demand, 10)
@@ -131,8 +131,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for last year months.
         one_year_ago = today - relativedelta(years=1)
         context = {
-            'monthly_demand_start_date': one_year_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': one_year_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 42)
         self.assertEqual(product_2.with_context(context).monthly_demand, 15)
@@ -140,8 +140,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for January 2020.
         last_january = datetime(year=today.year - 1, month=today.month, day=1)
         context = {
-            'monthly_demand_start_date': last_january,
-            'monthly_demand_limit_date': last_january + relativedelta(months=1),
+            'monthly_demand_start': last_january,
+            'monthly_demand_end': last_january + relativedelta(months=1),
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 12)
         self.assertEqual(product_2.with_context(context).monthly_demand, 0)
@@ -149,8 +149,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for February 2020.
         last_february = datetime(year=today.year - 1, month=today.month, day=1) + relativedelta(months=1)
         context = {
-            'monthly_demand_start_date': last_february,
-            'monthly_demand_limit_date': last_february + relativedelta(months=1),
+            'monthly_demand_start': last_february,
+            'monthly_demand_end': last_february + relativedelta(months=1),
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 0)
         self.assertEqual(product_2.with_context(context).monthly_demand, 0)
@@ -158,8 +158,8 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for March 2020.
         last_march = datetime(year=today.year - 1, month=today.month, day=1) + relativedelta(months=2)
         context = {
-            'monthly_demand_start_date': last_march,
-            'monthly_demand_limit_date': last_march + relativedelta(months=1),
+            'monthly_demand_start': last_march,
+            'monthly_demand_end': last_march + relativedelta(months=1),
         }
         self.assertEqual(self.product_1.with_context(context).monthly_demand, 5)
         self.assertEqual(product_2.with_context(context).monthly_demand, 5)
@@ -385,43 +385,43 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
         # Check for last week.
         one_week_ago = today - relativedelta(weeks=1)
         context = {
-            'monthly_demand_start_date': one_week_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': one_week_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 0)
         # Check for last three months.
         three_months_ago = today - relativedelta(months=3)
         context = {
-            'monthly_demand_start_date': three_months_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': three_months_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 25)
         # Check for last year months.
         one_year_ago = today - relativedelta(years=1)
         context = {
-            'monthly_demand_start_date': one_year_ago,
-            'monthly_demand_limit_date': today,
+            'monthly_demand_start': one_year_ago,
+            'monthly_demand_end': today,
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 42)
         # Check for January 2020.
         last_january = datetime(year=today.year - 1, month=today.month, day=1)
         context = {
-            'monthly_demand_start_date': last_january,
-            'monthly_demand_limit_date': last_january + relativedelta(months=1),
+            'monthly_demand_start': last_january,
+            'monthly_demand_end': last_january + relativedelta(months=1),
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 12)
         # Check for February 2020.
         last_february = datetime(year=today.year - 1, month=today.month, day=1) + relativedelta(months=1)
         context = {
-            'monthly_demand_start_date': last_february,
-            'monthly_demand_limit_date': last_february + relativedelta(months=1),
+            'monthly_demand_start': last_february,
+            'monthly_demand_end': last_february + relativedelta(months=1),
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 0)
         # Check for March 2020.
         last_march = datetime(year=today.year - 1, month=today.month, day=1) + relativedelta(months=2)
         context = {
-            'monthly_demand_start_date': last_march,
-            'monthly_demand_limit_date': last_march + relativedelta(months=1),
+            'monthly_demand_start': last_march,
+            'monthly_demand_end': last_march + relativedelta(months=1),
         }
         self.assertEqual(consu.with_context(context).monthly_demand, 5)
 

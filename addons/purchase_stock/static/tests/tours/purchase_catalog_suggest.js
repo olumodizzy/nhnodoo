@@ -9,6 +9,10 @@ import {
     setSuggestParameters,
 } from "./tour_helpers";
 
+/**
+ * Checks that the Suggest UI in the search panel works well
+ * (estimated price, warehouse logic, toggling, saving defaults)
+ */
 registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", {
     steps: () => [
         ...freezeDateTime("2021-01-14 09:12:15"), // Same date as python @freeze decorator

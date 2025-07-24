@@ -1,4 +1,3 @@
-// TODO try and migrate to stock / tour helpers but issue with backend_assets vs backend_test import
 const { DateTime } = luxon;
 
 /**
