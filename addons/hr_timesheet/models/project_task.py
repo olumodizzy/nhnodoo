@@ -282,7 +282,17 @@ class ProjectTask(models.Model):
     def _get_portal_total_hours_dict(self):
         if not (timesheetable_tasks := self.filtered('allow_timesheets')):
             return {}
+
+        tasks_to_exclude = set()
+        for task in timesheetable_tasks:
+            parent = task.parent_id
+            while parent:
+                if parent.id in timesheetable_tasks.ids:
+                    tasks_to_exclude.add(task.id)
+                    break
+                parent = parent.parent_id
+        tasks_for_total = timesheetable_tasks.filtered(lambda t: t.id not in tasks_to_exclude)
         return {
-            'allocated_hours': sum(timesheetable_tasks.mapped('allocated_hours')),
-            'effective_hours': sum(timesheetable_tasks.mapped('effective_hours')),
+            'allocated_hours': sum(tasks_for_total.mapped('allocated_hours')),
+            'effective_hours': sum(tasks_for_total.mapped('total_hours_spent')),
         }
