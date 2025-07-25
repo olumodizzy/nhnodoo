@@ -407,3 +407,31 @@ class TestSalePurchase(TestCommonSalePurchaseNoChart):
         self.assertEqual(so.order_line.tax_ids, self.company_data['default_tax_sale'])
         so.action_confirm()
         self.assertEqual(so.order_line.purchase_line_ids.tax_ids, self.company_data['default_tax_purchase'])
+
+    def test_mto_purchase_dropship_address(self):
+        """
+        Ensure that POs for products with the MTO route have no dest_address_id as it is only used for dropshipping.
+        """
+        wh = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        mto_route = wh.mto_pull_id.route_id
+        mto_route.active = True
+        buy_route = wh.buy_pull_id.route_id
+        self.product_a.write({
+            'is_storable': True,
+            'seller_ids': [
+                Command.create({'partner_id': self.partner_a.id},
+            )],
+            'route_ids': [
+                Command.link(mto_route.id),
+                Command.link(buy_route.id),
+            ],
+        })
+        SO = self.env['sale.order'].create({
+            'partner_id': self.partner_b.id,
+            'order_line': [Command.create({
+                'product_id': self.product_a.id,
+            })],
+        })
+        SO.action_confirm()
+        PO = self.env['purchase.order'].search([('partner_id', '=', self.partner_a.id), ('state', '=', 'draft')])
+        self.assertFalse(PO.dest_address_id)
