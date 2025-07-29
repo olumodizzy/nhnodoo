@@ -667,10 +667,8 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
             'name': 'TestCompany2',
         })
 
-        company_1.po_lead = 0
         company_1.days_to_purchase = 0
         company_1.manufacturing_lead = 0
-        company_2.po_lead = 0
         company_2.days_to_purchase = 0
         company_2.manufacturing_lead = 0
 
@@ -692,10 +690,8 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
         self.assertEqual(bom_kit_parent.days_to_prepare_mo, 1)
 
         # set "Security Lead Time" for Purchase and manufacturing, and "Days to Purchase"
-        company_1.po_lead = 10
         company_1.days_to_purchase = 10
         company_1.manufacturing_lead = 10
-        company_2.po_lead = 20
         company_2.days_to_purchase = 20
         company_2.manufacturing_lead = 20
 
@@ -719,7 +715,6 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
         and the current company has a manufacturing security lead time set.
         """
         # set purchase security lead time to 20 days
-        self.env.company.po_lead = 20
         # set manufacturing security lead time to 25 days
         self.env.company.manufacturing_lead = 25
         product = self.env['product.product'].create({
