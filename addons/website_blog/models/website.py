@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import _, api, models
+from odoo import models, _
 
 
 class Website(models.Model):
     _inherit = "website"
-
-    @api.model
-    def get_available_snippets(self):
-        return super().get_available_snippets() | {'website_blog.s_blog_posts'}
 
     def get_suggested_controllers(self):
         suggested_controllers = super(Website, self).get_suggested_controllers()
