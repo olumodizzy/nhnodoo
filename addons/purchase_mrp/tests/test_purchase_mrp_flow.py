@@ -668,9 +668,7 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
         })
 
         company_1.days_to_purchase = 0
-        company_1.manufacturing_lead = 0
         company_2.days_to_purchase = 0
-        company_2.manufacturing_lead = 0
 
         components = self.component_a | self.component_b | self.component_c | self.component_d | self.component_e | self.component_f | self.component_g
         kits = self.kit_parent | self.kit_1 | self.kit_2 | self.kit_3
@@ -691,9 +689,7 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
 
         # set "Security Lead Time" for Purchase and manufacturing, and "Days to Purchase"
         company_1.days_to_purchase = 10
-        company_1.manufacturing_lead = 10
         company_2.days_to_purchase = 20
-        company_2.manufacturing_lead = 20
 
         # check "Security Lead Time" and "Days to Purchase" will also be included if bom has company_id
         bom_kit_parent.action_compute_bom_days()
@@ -716,7 +712,6 @@ class TestPurchaseMrpFlow(AccountTestInvoicingCommon):
         """
         # set purchase security lead time to 20 days
         # set manufacturing security lead time to 25 days
-        self.env.company.manufacturing_lead = 25
         product = self.env['product.product'].create({
             'name': 'super product',
             'is_storable': True,
