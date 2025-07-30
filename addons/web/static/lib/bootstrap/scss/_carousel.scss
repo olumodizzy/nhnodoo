@@ -79,6 +79,11 @@
   }
 }
 
+.carousel-instant {
+  .carousel-item {
+    transition-duration: 200ms !important;
+  }
+}
 
 //
 // Left/right controls for nav
