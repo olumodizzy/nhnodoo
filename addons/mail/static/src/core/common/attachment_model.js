@@ -4,6 +4,7 @@ import { rpc } from "@web/core/network/rpc";
 
 import { FileModelMixin } from "@web/core/file_viewer/file_model";
 import { _t } from "@web/core/l10n/translation";
+import { generatePdfThumbnail } from "@mail/utils/common/pdf_thumbnail";
 
 export class Attachment extends FileModelMixin(Record) {
     static _name = "ir.attachment";
@@ -28,6 +29,18 @@ export class Attachment extends FileModelMixin(Record) {
     /** @type {string} */
     ownership_token;
     create_date = fields.Datetime();
+    thumbnail = fields.Attr(undefined, {
+        compute() {
+            if (
+                !this.thumbnail &&
+                this.isPdf &&
+                this.store.self_partner?.main_user_id?.share === false
+            ) {
+                this.setPdfThumbnail();
+            }
+            return this.thumbnail;
+        },
+    });
 
     get gifPaused() {
         return this.thread ? !this.thread.isFocused : !this.composer?.isFocused;
@@ -75,6 +88,28 @@ export class Attachment extends FileModelMixin(Record) {
 
     get previewName() {
         return this.voice ? _t("Voice Message") : this.name || "";
+    }
+
+    async setPdfThumbnail(width = 180, height = 110) {
+        const route =
+            this.id > 0
+                ? `/mail/attachment/first_page/${this.id}?access_token=${this.ownership_token}`
+                : this.urlRoute;
+        const { thumbnail } = await generatePdfThumbnail(route, {
+            width,
+            height,
+            stripBase64Prefix: false,
+        });
+        if (thumbnail) {
+            if (this.id > 0) {
+                const sendThumbnail = thumbnail.replace("data:image/jpeg;base64,", "");
+                rpc(`/mail/attachment/${this.id}/update_thumbnail`, {
+                    thumbnail: sendThumbnail,
+                    access_token: this.ownership_token,
+                });
+            }
+            this.thumbnail = thumbnail;
+        }
     }
 }
 
