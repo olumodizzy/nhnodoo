@@ -2,6 +2,7 @@ import { useEnv, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { ProductCatalogSearchPanel } from "@product/product_catalog/search/search_panel";
 import { TimePeriodSelectionField } from "./time_period_selection_fields";
+import { formatMonetary } from "@web/views/fields/formatters";
 
 export class PurchaseSuggestCatalogSearchPanel extends ProductCatalogSearchPanel {
     static template = "PurchaseSuggest.SearchPanel";
@@ -30,6 +31,10 @@ export class PurchaseSuggestCatalogSearchPanel extends ProductCatalogSearchPanel
             "purchase_stock.suggest_toggle_state",
             JSON.stringify({ isOn: this.wizard.suggestToggle.isOn })
         );
+    }
+    get estimatedSuggestPrice() {
+        const { currencyId, digits } = this.wizard;
+        return formatMonetary(this.wizard.estimatedPrice, { currencyId, digits });
     }
     get timePeriodProps() {
         return {

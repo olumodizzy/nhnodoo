@@ -5,7 +5,7 @@ import { useDebounced } from "@web/core/utils/timing";
 
 const { DateTime } = luxon; // Using luxon to freeze DT on client during tours
 
-/* Transform client DT (which includes tz ... to server format) */
+/* Transform client DT (which includes tz) to server format */
 function toServerDt(dt) {
     return dt.toUTC().toFormat("yyyy-LL-dd HH:mm:ss");
 }
@@ -18,11 +18,12 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             basedOnOptions: [],
             basedOn: "",
             numberOfDays: 0,
-            currencySymbol: null,
+            currencyId: this.props.context.product_catalog_currency_id,
+            digits: this.props.context.product_catalog_digits,
             percentFactor: 0,
             multiplier: 0,
             estimatedPrice: 0.0,
-            warehouseId: null,
+            vendorName: this.props.context.vendor_name,
             suggestToggle: this._loadSuggestToggleState(), // defaults to isOn = true
         });
 
@@ -93,19 +94,13 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         if (suggestIsOn === false) {
             return ctx; // removes suggest context
         }
-        if (this.state.basedOn === "actual_demand") {
-            ctx["actual_from_date"] = toServerDt(DateTime.now());
-            ctx["actual_to_date"] = toServerDt(
-                DateTime.now().plus({ days: this.state.numberOfDays })
-            );
-        } else {
-            const [startDate, limitDate] = this._getPeriodOfTime();
+        if (this.state.basedOn !== "actual_demand") {
             [ctx["monthly_demand_start"], ctx["monthly_demand_end"]] = this._getPeriodOfTime();
         }
 
         return {
             ...ctx,
-            warehouse_id: this.state.warehouseId,
+            warehouse_id: this.props.context.warehouse_id,
             suggest_based_on: this.state.basedOn,
             suggest_number_days: this.state.numberOfDays,
             suggest_percent: this.state.percentFactor,

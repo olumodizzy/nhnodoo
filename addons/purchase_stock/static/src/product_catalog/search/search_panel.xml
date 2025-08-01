@@ -56,8 +56,7 @@
     <t t-name="PurchaseSuggest.SearchPanel.Footer">
         <div class="d-flex align-items-center mt-3 ms-2">
             <div class="text-info fw-bold">
-                <span class="me-1"><t t-esc="wizard.currencySymbol"/></span>
-                <span name="suggest_total"><t t-esc="wizard.estimatedPrice"/></span>
+                <span name="suggest_total"><t t-out="estimatedSuggestPrice"/></span>
             </div>
             <button name="suggest_add_all" class="btn btn-sm btn-primary ms-2" t-on-click="addAllProducts">
                 Add All

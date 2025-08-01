@@ -54,7 +54,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
         {
             trigger: "span[name='suggest_total']",
             run() {
-                const total = parseFloat(this.anchor.textContent);
+                const total = parseFloat(this.anchor.textContent.replace(/[^0-9.-]/g, ""));
                 if (total !== 0) {
                     throw new Error(`Expected suggest_total = 0, got ${total} (wrong warehouse)`);
                 }
@@ -70,7 +70,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
             content: "Check the expected total suggest price match expectations",
             trigger: "span[name='suggest_total']",
             run() {
-                const total = parseFloat(this.anchor.textContent);
+                const total = parseFloat(this.anchor.textContent.replace(/[^0-9.-]/g, ""));
                 if (total !== 480) {
                     throw new Error(`Expected suggest_total = 480, got ${total}`);
                 }
@@ -137,7 +137,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
             content: "Check the expected total suggest price match expectations",
             trigger: "span[name='suggest_total']",
             run() {
-                const total = parseFloat(this.anchor.textContent);
+                const total = parseFloat(this.anchor.textContent.replace(/[^0-9.-]/g, ""));
                 if (total !== 1000) {
                     throw new Error(`Expected suggest_total = 1000, got ${total}`);
                 }
