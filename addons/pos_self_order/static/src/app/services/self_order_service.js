@@ -388,6 +388,10 @@ export class SelfOrder extends Reactive {
         return this.config.self_ordering_mode === "kiosk";
     }
 
+    get mobileMode() {
+        return this.config.self_ordering_mode === "mobile";
+    }
+
     markupDescriptions() {
         for (const product of this.models["product.template"].getAll()) {
             product.public_description = product.public_description

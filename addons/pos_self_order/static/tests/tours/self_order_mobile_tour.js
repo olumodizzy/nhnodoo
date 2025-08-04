@@ -354,3 +354,12 @@ registry.category("web_tour.tours").add("self_order_mobile_0_price_order", {
             Utils.clickBtn("My Order"),
         ].flat(),
 });
+
+registry.category("web_tour.tours").add("test_sub_categories_products_displayed", {
+    steps: () =>
+        [
+            Utils.clickBtn("Order Now"),
+            LandingPage.selectLocation("Test-In"),
+            ProductPage.clickProduct("Coke in Soda"),
+        ].flat(),
+});
