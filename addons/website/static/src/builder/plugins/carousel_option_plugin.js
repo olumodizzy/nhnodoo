@@ -7,6 +7,7 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 import { withSequence } from "@html_editor/utils/resource";
 import { between } from "@html_builder/utils/option_sequence";
 import { WEBSITE_BACKGROUND_OPTIONS, BOX_BORDER_SHADOW } from "@website/builder/option_sequence";
+import { selectElements } from "@html_editor/utils/dom_traversal";
 
 export const CAROUSEL_CARDS_SEQUENCE = between(WEBSITE_BACKGROUND_OPTIONS, BOX_BORDER_SHADOW);
 
@@ -71,10 +72,10 @@ export class CarouselOptionPlugin extends Plugin {
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
         get_gallery_items_handlers: this.getGalleryItems.bind(this),
         reorder_items_handlers: this.reorderCarouselItems.bind(this),
-        before_save_handlers: () => {
+        before_save_handlers: (rootEl = this.editable) => {
             const proms = [];
             // Restore all the carousels so their first slide is the active one.
-            for (const carouselEl of this.editable.querySelectorAll(".carousel")) {
+            for (const carouselEl of selectElements(rootEl, ".carousel")) {
                 const firstItemEl = carouselEl.querySelector(".carousel-item");
                 if (firstItemEl) {
                     if (firstItemEl.classList.contains("active")) {
