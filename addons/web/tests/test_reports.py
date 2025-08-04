@@ -112,6 +112,9 @@ class TestReports(odoo.tests.HttpCase):
         })
         report = report.with_user(admin)
 
+        # cleanup in case the test is retried and session_store.delete is called during self.authenticate
+        self.session = None
+
         with (MockRequest(report.env) as mock_request,
             patch('subprocess.run') as mock_popen,
             patch.object(root.session_store, 'delete') as mock_delete,
