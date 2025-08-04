@@ -9,6 +9,7 @@ import {
     mountView,
     onRpc,
     patchWithCleanup,
+    serverState,
 } from "@web/../tests/web_test_helpers";
 import { user } from "@web/core/user";
 import { AnimatedNumber } from "@web/views/view_components/animated_number";
@@ -269,4 +270,42 @@ test("Quickly drag&drop records when grouped by stage_id", async () => {
     expect(".o_kanban_group:eq(0) .o_kanban_record").toHaveCount(1);
     expect(".o_kanban_group:eq(1) .o_kanban_record").toHaveCount(2);
     expect(".o_kanban_group:eq(2) .o_kanban_record").toHaveCount(3);
+});
+
+test("Progressbar: drag&drop record to an empty stage should not crash AnimatedNumber", async () => {
+    serverState.debug = "1";
+    await mountView({
+        type: "kanban",
+        resModel: "crm.lead",
+        groupBy: ["stage_id"],
+        arch: `
+            <kanban js_class="crm_kanban">
+                <field name="activity_state"/>
+                <progressbar field="activity_state"
+                             colors='{"planned": "success", "today": "warning", "overdue": "danger"}'
+                             sum_field="expected_revenue"
+                             recurring_revenue_sum_field="recurring_revenue_monthly"/>
+                <templates>
+                    <t t-name="card" class="flex-row justify-content-between">
+                        <field name="name" class="p-2"/>
+                        <field name="expected_revenue" class="p-2"/>
+                        <field name="recurring_revenue_monthly" class="p-2"/>
+                    </t>
+                </templates>
+            </kanban>`,
+    });
+    expect(".o_kanban_group").toHaveCount(3);
+    // Make first stage empty by moving records
+    for (let i = 0; i < 2; i++) {
+        await contains(".o_kanban_group:eq(0) .o_kanban_record").dragAndDrop(
+            ".o_kanban_group:eq(1) .o_kanban_record"
+        );
+    }
+    // Drag and Drop from 2nd stage to 1st empty stage
+    await contains(".o_kanban_group:eq(1) .o_kanban_record").dragAndDrop(
+        ".o_kanban_group:eq(0)"
+    );
+    expect(".o_kanban_group:eq(0) .o_kanban_record").toHaveCount(1);
+    expect(".o_kanban_group:eq(1) .o_kanban_record").toHaveCount(3);
+    expect(".o_kanban_group:eq(2) .o_kanban_record").toHaveCount(2);
 });
