@@ -440,8 +440,8 @@ class Many2one(_Relational):
                 ids1 = tuple(unique((ids0 or ()) + valid_records._ids))
                 invf._update_cache(corecord, ids1)
 
-    def to_sql(self, model: BaseModel, alias: str) -> SQL:
-        sql_field = super().to_sql(model, alias)
+    def to_sql(self, model: BaseModel, alias: str, query: Query | None) -> SQL:
+        sql_field = super().to_sql(model, alias, query)
         if self.company_dependent:
             comodel = model.env[self.comodel_name]
             sql_field = SQL(
@@ -510,8 +510,13 @@ class Many2one(_Relational):
         and return the joined table's corresponding model and alias.
         """
         comodel = model.env[self.comodel_name]
-        coalias = query.make_alias(alias, self.name)
-        query.add_join('LEFT JOIN', coalias, comodel._table, SQL(
+        if self.inherited or self.compute_sudo or model.env.su:
+            coalias = query.make_alias(alias, self.name)
+            cotable = comodel._table
+        else:
+            coalias = query.make_alias(alias, f'{self.name}_u{model.env.uid}')
+            cotable = comodel._search(Domain.TRUE, active_test=False).subselect(SQL('%s.*', SQL.identifier(comodel._table)))
+        query.add_join('LEFT JOIN', coalias, cotable, SQL(
             "%s = %s",
             model._field_to_sql(alias, self.name, query),
             SQL.identifier(coalias, 'id'),
@@ -1135,7 +1140,7 @@ class One2many(_RelationalMulti):
 
         comodel = model.env[self.comodel_name].sudo()
         inverse_field = comodel._fields[self.inverse_name]
-        if not inverse_field.store:
+        if not (inverse_field.store or inverse_field.compute_sql):
             # determine ids1 in model related to ids2
             # TODO should we support this in the future?
             recs = comodel.browse(coquery).with_context(prefetch_fields=False)
