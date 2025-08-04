@@ -29,7 +29,9 @@ export class BorderConfigurator extends BaseOptionComponent {
         const styleActionValue = getAction("styleAction").getValue({
             editingElement,
             params: {
-                mainParam: this.getStyleActionParam("width"),
+                mainParam: this.getStyleActionParam(
+                    this.withBSClass ? "--box-border-width" : "width"
+                ),
             },
         });
         const values = (styleActionValue || "0").match(/\d+/g);
