@@ -70,4 +70,8 @@ export class CalendarQuickCreate extends FormViewDialog {
             }
         });
     }
+
+    _get_expand_context() {
+        return this.props.context;
+    }
 }
