@@ -1030,6 +1030,7 @@ class TestPurchase(AccountTestInvoicingCommon):
         self.assertEqual(po.order_line.price_unit, 6)
         po.order_line.product_qty = 2
         self.assertEqual(po.order_line.price_unit, 5)
+<<<<<<< 85f1f7ddbe68a02c42c8c587dfab136433bb9a8d
 
     def test_purchase_order_lock(self):
         """
@@ -1056,3 +1057,22 @@ class TestPurchase(AccountTestInvoicingCommon):
         po.lock_confirmed_po = 'lock'
         po.button_unlock()
         self.assertFalse(po.locked)
+||||||| a50e6ea418ca647ad3256ff4a24800834876d818
+=======
+
+    def test_currency_computed_from_partner(self):
+        """Test that the currency of the purchase order is computed from the partner
+        when the partner is set, and that default_currency_id in context overrides compute.
+        """
+        eur = self.env.ref('base.EUR')
+        gbp = self.env.ref('base.GBP')
+        self.partner_a.property_purchase_currency_id = eur
+        po = self.env['purchase.order'].create({
+            'partner_id': self.partner_a.id,
+        })
+        self.assertEqual(po.currency_id, eur, "The currency should be computed from the partner's purchase currency")
+        po_2 = self.env['purchase.order'].with_context(default_currency_id=gbp).create({
+            'partner_id': self.partner_a.id,
+        })
+        self.assertEqual(po_2.currency_id, gbp, "The currency should be set from context default_currency_id, bypassing the compute")
+>>>>>>> 818773367e5e2020ee8a554324745831cbe98577
