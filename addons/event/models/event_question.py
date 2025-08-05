@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class EventQuestion(models.Model):
@@ -23,12 +23,20 @@ class EventQuestion(models.Model):
     event_ids = fields.Many2many('event.event', string='Events', copy=False)
     event_count = fields.Integer('# Events', compute='_compute_event_count')
     is_default = fields.Boolean('Default question', help="Include by default in new events.")
+    is_reusable = fields.Boolean('Is Reusable',
+                                 compute='_compute_is_reusable', default=True, store=True,
+                                 help='Will appear in the list of available questions when adding one in any event. Always true for default questions.')
     answer_ids = fields.One2many('event.question.answer', 'question_id', "Answers", copy=True)
     sequence = fields.Integer(default=10)
     once_per_order = fields.Boolean('Ask once per order',
                                     help="If True, this question will be asked only once and its value will be propagated to every attendees."
                                          "If not it will be asked for every attendee of a reservation.")
     is_mandatory_answer = fields.Boolean('Mandatory Answer')
+
+    _check_default_question_is_reusable = models.Constraint(
+        'CHECK(is_default IS FALSE OR is_default IS NULL OR is_reusable IS TRUE)',
+        "A default question must be reusable."
+    )
 
     @api.depends('event_ids')
     def _compute_event_count(self):
@@ -39,6 +47,12 @@ class EventQuestion(models.Model):
         ))
         for question in self:
             question.event_count = event_count_per_question.get(question, 0)
+
+    @api.depends('is_default', 'event_type_ids')
+    def _compute_is_reusable(self):
+        for question in self:
+            if question.is_default:
+                question.is_reusable = True
 
     def write(self, vals):
         """ We add a check to prevent changing the question_type of a question that already has answers.
