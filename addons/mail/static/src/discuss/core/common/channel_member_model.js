@@ -30,11 +30,11 @@ export class ChannelMember extends Record {
     get persona() {
         return this.partner_id || this.guest_id;
     }
-    channel_id = fields.One("Thread", { inverse: "channel_member_ids" });
+    channel_id = fields.One("discuss.channel", { inverse: "channel_member_ids" });
     threadAsSelf = fields.One("Thread", {
         compute() {
             if (this.store.self?.eq(this.persona)) {
-                return this.channel_id;
+                return this.channel_id?.thread;
             }
         },
     });
@@ -46,10 +46,10 @@ export class ChannelMember extends Record {
         onUpdate() {
             if (
                 this.message_unread_counter === 0 ||
-                !this.channel_id?.isDisplayed ||
-                this.channel_id?.scrollTop !== "bottom" ||
-                this.channel_id.markedAsUnread ||
-                !this.channel_id.isFocused
+                !this.channel_id?.thread.isDisplayed ||
+                this.channel_id?.thread.scrollTop !== "bottom" ||
+                this.channel_id.thread.markedAsUnread ||
+                !this.channel_id.thread.isFocused
             ) {
                 this.message_unread_counter_ui = this.message_unread_counter;
             }
@@ -61,7 +61,7 @@ export class ChannelMember extends Record {
     new_message_separator = fields.Attr(null, {
         /** @this {import("models").ChannelMember} */
         onUpdate() {
-            if (!this.channel_id?.isDisplayed) {
+            if (!this.channel_id?.thread.isDisplayed) {
                 this.new_message_separator_ui = this.new_message_separator;
             }
         },
@@ -87,7 +87,7 @@ export class ChannelMember extends Record {
     });
     threadAsTyping = fields.One("Thread", {
         compute() {
-            return this.isTyping ? this.channel_id : undefined;
+            return this.isTyping ? this.channel_id.thread : undefined;
         },
         eager: true,
         onDelete() {
@@ -98,7 +98,7 @@ export class ChannelMember extends Record {
     typingTimeoutId;
 
     get name() {
-        return this.channel_id.getPersonaName(this.persona);
+        return this.channel_id.thread.getPersonaName(this.persona);
     }
 
     get avatarUrl() {
