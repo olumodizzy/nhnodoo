@@ -405,6 +405,7 @@ class PurchaseOrderLine(models.Model):
         '''
         if not self.product_id:
             return
+<<<<<<< d15aecd9458eab2677de1853e07c80516af9e29f
         date = self.order_id.date_order and self.order_id.date_order.date() or fields.Date.context_today(self)
         seller_min_qty = self.product_id.seller_ids\
             .filtered(lambda r: r.partner_id == self.order_id.partner_id and
@@ -412,6 +413,22 @@ class PurchaseOrderLine(models.Model):
                       (not r.date_start or r.date_start <= date) and
                       (not r.date_end or r.date_end >= date))\
             .sorted(key=lambda r: r.min_qty)
+||||||| b013b901549b7ea897eed503d95eca8aa1dd484c
+        seller_min_qty = self.product_id._select_seller(
+            partner_id=self.order_id.partner_id,
+            quantity=None,
+            date=self.order_id.date_order and self.order_id.date_order.date() or fields.Date.context_today(self),
+            params=self._get_select_sellers_params(),
+        )
+=======
+        seller_min_qty = self.product_id._select_seller(
+            partner_id=self.order_id.partner_id,
+            quantity=None,
+            date=self.order_id.date_order and self.order_id.date_order.date() or fields.Date.context_today(self),
+            ordered_by='min_qty',
+            params=self._get_select_sellers_params(),
+        )
+>>>>>>> 44d08dfe3c4e8558babde2318b0ee6b72aed549a
         if seller_min_qty:
             self.product_qty = seller_min_qty[0].min_qty or 1.0
             self.product_uom_id = seller_min_qty[0].product_uom_id
