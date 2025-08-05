@@ -41,12 +41,14 @@ class PublicPageController(http.Controller):
 
     @http.route("/chat/<int:channel_id>/<string:invitation_token>", methods=["GET"], type="http", auth="public")
     @add_guest_to_context
-    def discuss_channel_invitation(self, channel_id, invitation_token):
+    def discuss_channel_invitation(self, channel_id, invitation_token, highlight_message_id=None):
         channel = request.env["discuss.channel"].browse(channel_id).exists()
         # sudo: discuss.channel - channel access is validated with invitation_token
         if not channel or not channel.sudo().uuid or not consteq(channel.sudo().uuid, invitation_token):
             raise NotFound()
         store = Store({"isChannelTokenSecret": True})
+        if highlight_message_id:
+            store.add(channel, {"highlightMessage": highlight_message_id})
         return self._response_discuss_channel_invitation(store, channel)
 
     @http.route("/discuss/channel/<int:channel_id>", methods=["GET"], type="http", auth="public")

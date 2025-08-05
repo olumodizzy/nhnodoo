@@ -764,6 +764,24 @@ class Channel(models.Model):
         considered. """
         raise UserError(_('Adding followers on channels is not possible. Consider adding members instead.'))
 
+    def _get_access_action(self, access_uid=None, force_website=False):
+        """ Redirect to Discuss when possible instead of form view. """
+        self.ensure_one()
+        url = None
+        if self.env.user._is_internal():
+            url = f"/odoo/action-mail.action_discuss?active_id={self.id}"
+        elif self.channel_type != "chat":
+            url = f"/chat/{self.id}/{self.uuid}"
+        if url:
+            return {
+                "type": "ir.actions.act_url",
+                "url": url,
+                "target": "self",
+                "target_type": "public",
+                "res_id": self.id,
+            }
+        return super()._get_access_action(access_uid=access_uid, force_website=force_website)
+
     # ------------------------------------------------------------
     # BROADCAST
     # ------------------------------------------------------------
