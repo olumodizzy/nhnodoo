@@ -48,6 +48,23 @@ export class CustomizeMailingPlugin extends Plugin {
             CustomizeMailingVariable,
         },
         clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
+        /**
+         *
+         * @param {Document} contentDocument
+         * @returns {CSSStyleSheet}
+         */
+        extra_stylesheet_preview_dialog: (contentDocument) => {
+            const cssRules = this.styleSheet.cssRules;
+            const newStyleSheet = new contentDocument.defaultView.CSSStyleSheet();
+            for (const cssRule of cssRules) {
+                const previewRule = cssRule.cssText.replace(
+                    this.cssPrefix,
+                    ".o_add_snippets_preview"
+                );
+                newStyleSheet.insertRule(previewRule);
+            }
+            return newStyleSheet;
+        },
     };
     getRule = memoize((selector) => this._getRule(selector));
 
