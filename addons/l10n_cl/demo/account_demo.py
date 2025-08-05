@@ -133,6 +133,11 @@ class AccountChartTemplate(models.AbstractModel):
         move_data['demo_invoice_9']['currency_id'] = 'base.USD'
         move_data['demo_invoice_9']['fiscal_position_id'] = fiscal_position_exports
 
+        move_data['demo_invoice_10']['journal_id'] = local_sale_journal.id
+        move_data['demo_invoice_10']['l10n_latam_document_type_id'] = 'l10n_cl.dc_fe_dte'
+        move_data['demo_invoice_10']['currency_id'] = 'base.USD'
+        move_data['demo_invoice_10']['fiscal_position_id'] = fiscal_position_exports
+
         move_data['demo_invoice_equipment_purchase']['journal_id'] = exports_purchase_journal.id
         move_data['demo_invoice_equipment_purchase']['currency_id'] = 'base.USD'
         move_data['demo_invoice_equipment_purchase']['fiscal_position_id'] = fiscal_position_imports
