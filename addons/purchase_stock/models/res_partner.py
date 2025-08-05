@@ -16,6 +16,35 @@ class ResPartner(models.Model):
         help="Over the past x days; the number of products received on time divided by the number of ordered products."\
             "x is either the System Parameter purchase_stock.on_time_delivery_days or the default 365")
 
+    suggest_based_on = fields.Char(compute='_compute_suggest_defaults', store=False)
+    suggest_number_days = fields.Float(compute='_compute_suggest_defaults', store=False)
+    suggest_percent = fields.Integer(compute='_compute_suggest_defaults', store=False)
+
+    @api.depends('purchase_line_ids')
+    def _compute_suggest_defaults(self):
+        """ Sets partner record suggest_fields value to saved "ir_defaults"
+            values if they exist for this vendor_id, other wise use defaults"""
+        suggest_fields_defaults = [
+            ('suggest_based_on', 'one_month'),
+            ('suggest_number_days', 7),
+            ('suggest_percent', 100)
+        ]
+        IrDefault = self.env['ir.default'].sudo()
+        cid = self.env.company.id
+        for partner in self:
+            condition = f'id={partner.id}'
+            for (field, default) in suggest_fields_defaults:
+                self[field] = IrDefault._get('res.partner', field, company_id=cid, condition=condition) or default
+
+    def _save_suggest_values(self, suggest_vals):
+        """ Save suggest-related values in `ir.default` scoped by partner. Must be called on single record
+            suggest_vals: dict to save, keyed by model field names (eg. "suggest_based_on", ...) """
+        self.ensure_one()
+        cid = self.env.company.id
+        condition = f'id={self.id}'
+        for field in ['suggest_based_on', 'suggest_number_days', 'suggest_percent']:
+            self.env['ir.default'].set('res.partner', field, suggest_vals[field], company_id=cid, condition=condition)
+
     @api.depends('purchase_line_ids')
     def _compute_on_time_rate(self):
         date_order_days_delta = int(self.env['ir.config_parameter'].sudo().get_param('purchase_stock.on_time_delivery_days', default='365'))

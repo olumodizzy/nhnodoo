@@ -1,6 +1,5 @@
 import { registry } from "@web/core/registry";
 import {
-    freezeDateTime,
     selectPOVendor,
     selectPOWarehouse,
     goToCatalogFromPO,
@@ -8,6 +7,24 @@ import {
     toggleSuggest,
     setSuggestParameters,
 } from "./tour_helpers";
+
+const { DateTime } = luxon;
+
+/**
+ * Sets the date on the client to a specific timestamp using luxon's DateTime.fromFormat(jsDate, fmt)
+ * @param {string} jsDate A date time string
+ * @param {string} fmt The format of jsDate param (default: yyyy-LL-dd HH:mm:ss).
+ */
+function freezeDateTime(jsDate, fmt = "yyyy-LL-dd HH:mm:ss") {
+    return [
+        {
+            trigger: "body",
+            run: () => {
+                DateTime.now = () => DateTime.fromFormat(jsDate, fmt);
+            },
+        },
+    ];
+}
 
 /**
  * Checks that the Suggest UI in the search panel works well
@@ -101,38 +118,37 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
         ...selectPOVendor("Julia Agrolait"),
         ...selectPOWarehouse("Base Warehouse: Receipts"),
         ...goToCatalogFromPO(),
-        // {
-        //     content: "Check number days saved",
-        //     trigger: "input.o_PurchaseSuggestInput:eq(0)",
-        //     run() {
-        //         const value = parseInt(this.anchor.value);
-        //         if (value !== 28) {
-        //             throw new Error(`Expected days to be saved to 28 got ${value}`);
-        //         }
-        //     },
-        // },
-        // {
-        //     content: "Check percent factor saved",
-        //     trigger: "input.o_PurchaseSuggestInput:eq(1)",
-        //     run() {
-        //         const value = parseInt(this.anchor.value);
-        //         if (value !== 50) {
-        //             throw new Error(`Expected percent factor to be saved to 50% got ${value}%`);
-        //         }
-        //     },
-        // },
-        // {
-        //     content: "Check based on saved",
-        //     trigger: ".o_TimePeriodSelectionField",
-        //     run() {
-        //         const input = this.anchor.querySelector(".o_select_menu_toggler");
-        //         if (input.value !== "Last 7 days") {
-        //             throw new Error(`Expected based on to be "Last 7 days" got ${input.value}`);
-        //         }
-        //     },
-        // },
-        // ...setSuggestParameters({ basedOn: "Actual Demand", wait: 1000 }), // Keeping factor 50%
-        ...setSuggestParameters({ basedOn: "Actual Demand", nbDays: 30, factor: 50, wait: 1000 }), // TODO remove to test saved values
+        {
+            content: "Check number days saved",
+            trigger: "input.o_PurchaseSuggestInput:eq(0)",
+            run() {
+                const value = parseInt(this.anchor.value);
+                if (value !== 28) {
+                    throw new Error(`Expected days to be saved to 28 got ${value}`);
+                }
+            },
+        },
+        {
+            content: "Check percent factor saved",
+            trigger: "input.o_PurchaseSuggestInput:eq(1)",
+            run() {
+                const value = parseInt(this.anchor.value);
+                if (value !== 50) {
+                    throw new Error(`Expected percent factor to be saved to 50% got ${value}%`);
+                }
+            },
+        },
+        {
+            content: "Check based on saved",
+            trigger: ".o_TimePeriodSelectionField",
+            run() {
+                const input = this.anchor.querySelector(".o_select_menu_toggler");
+                if (input.value !== "Last 7 days") {
+                    throw new Error(`Expected based on to be "Last 7 days" got ${input.value}`);
+                }
+            },
+        },
+        ...setSuggestParameters({ basedOn: "Actual Demand", wait: 1000 }), // Keeping factor 50%
         {
             content: "Check the expected total suggest price match expectations",
             trigger: "span[name='suggest_total']",

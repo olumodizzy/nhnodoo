@@ -14,12 +14,12 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
     setup() {
         super.setup();
         this.state = useState({
-            basedOn: "one_month",
-            numberOfDays: 7,
+            numberOfDays: this.props.context.vendor_saved_suggest_days ?? 7,
+            basedOn: this.props.context.vendor_saved_suggest_based_on ?? "one_month",
+            percentFactor: this.props.context.vendor_saved_suggest_percent ?? 100,
+            estimatedPrice: 0.0,
             currencyId: this.props.context.product_catalog_currency_id,
             digits: this.props.context.product_catalog_digits,
-            percentFactor: 100,
-            estimatedPrice: 0.0,
             vendorName: this.props.context.vendor_name,
             suggestToggle: this._loadSuggestToggleState(), // defaults to isOn = true
         });
