@@ -109,6 +109,7 @@ class Website(Home):
 
         homepage_url = request.website._get_cached('homepage_url')
         if homepage_url and homepage_url != '/':
+            request._is_homepage_reroute = True
             request.reroute(homepage_url)
 
         # Check for page

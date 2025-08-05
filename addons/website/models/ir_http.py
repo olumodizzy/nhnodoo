@@ -298,6 +298,11 @@ class IrHttp(models.AbstractModel):
     @classmethod
     def _serve_page(cls):
         req_page = request.httprequest.path
+        # homepage_url = request.website._get_cached('homepage_url') or '/'
+        # is_homepage_reroute = request._is_homepage_reroute if hasattr(request, '_is_homepage_reroute') else False
+
+        # if homepage_url != '/' and req_page == homepage_url and not is_homepage_reroute:
+        #     return request.redirect('/', code=301)
 
         def _search_page(comparator='='):
             page_domain = Domain('url', comparator, req_page) & request.website.website_domain()
