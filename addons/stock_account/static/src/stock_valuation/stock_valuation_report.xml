@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <t t-name="stock_account.StockValuationReport">
+        <div class="o_action account_report">
+            <ControlPanel>
+                <!-- Buttons bar -->
+                <t t-set-slot="control-panel-create-button">
+                    <StockValuationReportButtonsBar/>
+                </t>
+                <!-- <t t-set-slot="control-panel-additional-actions">
+                    <AccountReportCogMenu/>
+                </t> -->
+
+                <!-- Filters -->
+                <t t-set-slot="layout-actions">
+                   <div class="d-flex gap-1 flex-wrap">
+                       <StockValuationReportFilters/>
+                   </div>
+                </t>
+            </ControlPanel>
+        </div>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.EmptyLine">
+        <tr class="empty"><td/><td/></tr>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.InventoryValuation">
+        <StockValuationReportLine
+            label="_t('Inventory Valuation')"
+            level="0"
+            onClickMethod.bind="openStockReport"
+            sublines="data.inventory_valuation.lines"
+            value="data.inventory_valuation.value"/>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.InventoryAccountingValuation">
+        <StockValuationReportLine
+            label="_t('Inventory Accounting Valuation')"
+            level="0"
+            onClickMethod.bind="openStockReport"
+            sublines="data.accounting_stock_valuation.lines"
+            value="data.accounting_stock_valuation.value"/>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.InventoryVariation">
+        <StockValuationReportLine
+            label="_t('Inventory Variation')"
+            level="0"
+            value="data.inventory_variation"/>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.Footer">
+        <tr class="unfolded">
+            <td>
+                <div>Account Stock Valuation</div>
+            </td>
+            <td>
+                <div t-out="accountingStockValuation"/>
+            </td>
+        </tr>
+        <tr class="unfolded">
+            <td>
+                <div>- Stock Initial</div>
+            </td>
+            <td>
+                <div t-out="stockInitial"/>
+            </td>
+        </tr>
+        <tr class="unfolded">
+            <td>
+                <div>= Stock Variation</div>
+            </td>
+            <td>
+                <div t-out="stockVariation"/>
+            </td>
+        </tr>
+    </t>
+
+    <t t-name="stock_account.StockValuationReport.Accrual">
+        <t t-if="accrual.lines.length">
+            <StockValuationReportToggleLine
+                label="_t('Accrual')"
+                sublines="accrual.lines"
+                level="0"/>
+        </t>
+    </t>
+</templates>
