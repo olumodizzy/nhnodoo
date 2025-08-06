@@ -13,10 +13,11 @@ class BackgroundOptionPlugin extends Plugin {
                     withImages: true,
                     withShapes: false,
                     withColors: true,
-                }
-            }
-        ]
-    }
+                    withColorCombinations: true,
+                },
+            },
+        ],
+    };
 }
 
 registry.category("mass_mailing-plugins").add(BackgroundOptionPlugin.id, BackgroundOptionPlugin);

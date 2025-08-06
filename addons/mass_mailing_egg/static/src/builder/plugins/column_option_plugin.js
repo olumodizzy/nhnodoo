@@ -15,12 +15,10 @@ class ColumnOptionPlugin extends Plugin {
                 OptionComponent: BorderConfigurator,
                 selector: this.selector,
                 props: {
-                    label: _t("Border")
-                }
+                    label: _t("Border"),
+                },
             }),
         ],
     };
 }
-// TODO: as in master, the position of a background image does not work
-// correctly.
 registry.category("mass_mailing-plugins").add(ColumnOptionPlugin.id, ColumnOptionPlugin);

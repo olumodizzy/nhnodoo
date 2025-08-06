@@ -22,9 +22,9 @@ class AlertOptionPlugin extends Plugin {
                 target_element: "exclude",
                 method: "replace",
                 value: ".s_mail_alert .s_alert",
-            }
+            },
         ],
-    }
+    };
 }
 
 registry.category("mass_mailing-plugins").add(AlertOptionPlugin.id, AlertOptionPlugin);

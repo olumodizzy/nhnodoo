@@ -1483,7 +1483,7 @@
                 --btn-secondary-color: rgb(255, 255, 255);
                 --btn-secondary-background-color: rgb(255, 152, 0);
 
-                --separator-border-top-color: rgb(67, 129, 219);
+                --separator-border-color: rgb(67, 129, 219);
                 --separator-border-top-width: 2px;
             }
         </style>

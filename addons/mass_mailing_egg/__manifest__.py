@@ -58,6 +58,9 @@
         'web.assets_unit_tests': [
             # 'mass_mailing_egg/static/tests/**/*',
         ],
+        'html_builder.iframe_add_dialog': [
+            'mass_mailing_egg/static/src/builder/snippet_viewer/*.scss',
+        ]
     },
     'author': 'Odoo S.A.',
     'license': 'LGPL-3',

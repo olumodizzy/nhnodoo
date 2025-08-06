@@ -18,17 +18,11 @@
     <!-- Default Theme -->
     <template id="theme_default_template">
         <style id="design-element">
-            h2 {
-                font-weight: bolder;
-            }
-            p, p > *, li, li > * {
-                color: #6c757d;
-            }
-            a:not(.btn), a.btn.btn-link {
-                font-weight: bolder;
-            }
-            hr {
-                border-top-color: #ced4da !important;
+            .o_layout .o_mail_wrapper .o_mail_wrapper_td {
+                --h2-font-weight: bolder;
+                --text-color: #6c757d;
+                --link-font-weight: bolder;
+                --separator-border-color: #ced4da !important;
             }
         </style>
         <section class="s_header_logo o_mail_block_header_logo o_mail_snippet_general pt16 pb16" data-snippet="s_header_logo" data-name="Centered Logo">

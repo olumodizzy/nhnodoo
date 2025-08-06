@@ -12,17 +12,17 @@ class GenericBlockOptionPlugin extends Plugin {
             withSequence(before(WIDTH), {
                 OptionComponent: LayoutColumnOption,
                 selector: ".o_mail_snippet_general",
-                applyTo: "* > *:has(> .row:not(.s_nb_column_fixed)), * > .s_allow_columns"
+                applyTo: ":scope > *:has(> .row:not(.s_nb_column_fixed)), * > .s_allow_columns",
             }),
-            withSequence(after(LAYOUT_COLUMN),{
+            withSequence(after(LAYOUT_COLUMN), {
                 template: "mass_mailing.HeightOption",
                 selector: ".o_mail_snippet_general",
-                exclude: ".o_mail_snippet_general .row > div *"
+                exclude: ".o_mail_snippet_general .row > div *",
             }),
         ],
         so_content_addition_selector: [
-            ".s_mail_blockquote, .s_mail_alert, .s_rating, .s_hr, .s_mail_text_highlight"
-        ]
+            ".s_mail_blockquote, .s_mail_alert, .s_rating, .s_hr, .s_mail_text_highlight",
+        ],
     };
 }
 // TODO: as in master, the position of a background image does not work

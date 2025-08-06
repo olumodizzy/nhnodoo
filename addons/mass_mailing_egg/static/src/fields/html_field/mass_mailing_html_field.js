@@ -95,9 +95,11 @@ export class MassMailingHtmlField extends HtmlMailField {
                 }
                 const activeTheme = state.activeTheme;
                 const showThemeSelector = state.showThemeSelector;
-                if (!activeTheme) {
+                if (!activeTheme && !showThemeSelector) {
                     // Always show the theme selector when the theme is unknown
                     state.showThemeSelector = true;
+                } else if (activeTheme && showThemeSelector) {
+                    state.showThemeSelector = false;
                 }
                 if (showThemeSelector && toRaw(state.showCodeView)) {
                     // Ensure that the code view is always disabled when the theme selector
