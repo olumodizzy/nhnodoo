@@ -10,6 +10,7 @@ import { getOnNotified, uuidv4 } from "@point_of_sale/utils";
 import { browser } from "@web/core/browser/browser";
 import { ConnectionLostError, rpc, RPCError } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
+import DeviceIdentifierSequence from "../utils/devices_identifier_sequence";
 
 const { DateTime } = luxon;
 const INDEXED_DB_VERSION = 1;
@@ -50,11 +51,17 @@ export class PosData extends Reactive {
         }
 
         this.initializeWebsocket();
+        await this.initializeDeviceIdentifier();
         await this.intializeDataRelation();
 
         browser.addEventListener("online", () => this.checkConnectivity());
         browser.addEventListener("offline", () => this.checkConnectivity());
         this.bus.addEventListener("BUS:CONNECT", this.reconnectWebSocket.bind(this));
+    }
+
+    async initializeDeviceIdentifier() {
+        this.device = new DeviceIdentifierSequence({ orm: this.orm });
+        await this.device.initialize();
     }
 
     async checkConnectivity() {

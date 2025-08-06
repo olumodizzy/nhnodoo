@@ -354,3 +354,18 @@ registry.category("web_tour.tours").add("self_order_mobile_0_price_order", {
             Utils.clickBtn("My Order"),
         ].flat(),
 });
+
+const createPaidOrder = [
+    Utils.clickBtn("Order Now"),
+    ProductPage.clickProduct("Ketchup"),
+    Utils.clickBtn("Checkout"),
+    CartPage.checkProduct("Ketchup", "0", "1"),
+    Utils.clickBtn("Order"),
+    ConfirmationPage.isShown(),
+    Utils.clickBtn("Ok"),
+];
+
+registry.category("web_tour.tours").add("test_order_sequence_in_self", {
+    steps: () =>
+        [...createPaidOrder, ...createPaidOrder, ...createPaidOrder, ...createPaidOrder].flat(),
+});

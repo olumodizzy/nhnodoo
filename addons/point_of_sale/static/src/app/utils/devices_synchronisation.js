@@ -44,7 +44,7 @@ export default class DevicesSynchronisation {
         await this.pos.data.call("pos.config", "notify_synchronisation", [
             odoo.pos_config_id,
             odoo.pos_session_id,
-            odoo.login_number,
+            this.pos.device.identifier,
             recordIds,
         ]);
     }
@@ -54,20 +54,20 @@ export default class DevicesSynchronisation {
      * This method will collect the synchronization of records from the backend
      * to update the records in the frontend.
      * @param {Object} data - The data that needs to be synchronized.
-     * @param {Number} data.login_number - Session login number.
+     * @param {Number} data.device_identifier - Session login number.
      * @param {Number} data.session_id - Current session id.
      * @param {Object} data.static_records - Records data that need to be synchronized.
      */
     async collect(data) {
-        const { static_records, session_id, login_number } = data;
+        const { static_records, session_id, device_identifier } = data;
 
         if (odoo.debug === "assets") {
             console.info("Incoming synchronisation", data);
-            console.info("Login number", odoo.login_number, login_number);
+            console.info("Login number", this.pos.device.identifier, device_identifier);
             console.info("Session Ids", odoo.pos_session_id, session_id);
         }
 
-        if (login_number == odoo.login_number || session_id != odoo.pos_session_id) {
+        if (device_identifier == this.pos.device.identifier || session_id != odoo.pos_session_id) {
             return;
         }
 
