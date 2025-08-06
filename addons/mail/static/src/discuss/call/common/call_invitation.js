@@ -64,7 +64,7 @@ export class CallInvitation extends Component {
         }
     }
 
-    onClickRefuse(ev) {
+    onClickReject(ev) {
         if (this.rtc.state.hasPendingRequest) {
             return;
         }

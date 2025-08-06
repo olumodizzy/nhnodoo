@@ -24,13 +24,16 @@ import { mockSendBeacon, mockUserAgent } from "@odoo/hoot-mock";
 import {
     asyncStep,
     Command,
+    getService,
     mockService,
+    onRpc,
     patchWithCleanup,
     serverState,
     waitForSteps,
 } from "@web/../tests/web_test_helpers";
 
 import { isMobileOS } from "@web/core/browser/feature_detection";
+import { rpc } from "@web/core/network/rpc";
 
 describe.current.tags("desktop");
 defineMailModels();
@@ -654,4 +657,92 @@ test("can join / leave call from discuss sidebar actions", async () => {
     await click("[title='Channel Actions']");
     await click(".o-dropdown-item:contains('Disconnect')");
     await contains(".o-discuss-Call", { count: 0 });
+});
+
+test("can join call with or without video", async () => {
+    const pyEnv = await startServer();
+    onRpc("/mail/rtc/session/notify_call_members", () => true);
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["discuss.channel.rtc.session"].create({
+        channel_member_id: pyEnv["discuss.channel.member"].create({
+            channel_id: channelId,
+            partner_id: pyEnv["res.partner"].create({ name: "Alfred" }),
+        }),
+        channel_id: channelId,
+    });
+    await start();
+    await openDiscuss(channelId);
+    await click("button[title='Join Video Call']");
+    await contains(".o-discuss-Call.o-selfInCall");
+    await contains(".o-discuss-CallParticipantCard[aria-label='Mitchell Admin'] video");
+    await click("button[title='Disconnect']");
+    await contains(".o-discuss-Call:not(.o-selfInCall)");
+    await click("button[title='Join Call']");
+    await contains(".o-discuss-Call.o-selfInCall");
+    await contains(".o-discuss-CallParticipantCard[aria-label='Mitchell Admin']");
+    await contains(".o-discuss-CallParticipantCard[aria-label='Mitchell Admin'] video", {
+        count: 0,
+    });
+});
+
+test("call settings are kept when joining back after unexpected disconnect", async () => {
+    const pyEnv = await startServer();
+    onRpc("/mail/rtc/session/notify_call_members", () => true);
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["discuss.channel.rtc.session"].create({
+        channel_member_id: pyEnv["discuss.channel.member"].create({
+            channel_id: channelId,
+            partner_id: pyEnv["res.partner"].create({ name: "Alfred" }),
+        }),
+        channel_id: channelId,
+    });
+    await start();
+    await openDiscuss(channelId);
+    await click("[title='Join Video Call']");
+    await contains(".o-discuss-Call.o-selfInCall");
+    await click("[title='Mute (shift+m)']");
+    await contains("[title='Unmute (shift+m)']");
+    await click("[title='More']");
+    await contains(".o-discuss-CallActionList-dropdown");
+    await click("[title='Raise Hand']");
+    await contains(".o-discuss-CallActionList-dropdown", { count: 0 });
+    await click("[title='More']");
+    await contains("[title='Lower Hand']");
+    await click("[title='Fullscreen']");
+    await contains(".o-discuss-Call.o-fullSize");
+    // Simulate disconnect without explicit user action.
+    await rpc("/mail/rtc/channel/leave_call", {
+        channel_id: getService("mail.store").rtc.state.channel.id,
+    });
+    await contains(".o-discuss-Call:not(.o-selfInCall)");
+    await click("[title='Join Video Call']");
+    await contains(".o-discuss-Call.o-fullSize");
+    await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
+    await contains("[title='Unmute (shift+m)']");
+    await click("[title='More']");
+    await contains("[title='Lower Hand']");
+    await click("[title='Exit Fullscreen']");
+});
+
+test("call settings are reset when leaving the call", async () => {
+    const pyEnv = await startServer();
+    onRpc("/mail/rtc/session/notify_call_members", () => true);
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["discuss.channel.rtc.session"].create({
+        channel_member_id: pyEnv["discuss.channel.member"].create({
+            channel_id: channelId,
+            partner_id: pyEnv["res.partner"].create({ name: "Alfred" }),
+        }),
+        channel_id: channelId,
+    });
+    await start();
+    await openDiscuss(channelId);
+    await click("[title='Join Call']");
+    await contains(".o-discuss-Call.o-selfInCall");
+    await click("[title='Mute (shift+m)']");
+    await contains("[title='Unmute (shift+m)']");
+    await click("[title='Disconnect']");
+    await contains(".o-discuss-Call:not(.o-selfInCall)");
+    await click("[title='Join Call']");
+    await contains("[title='Mute (shift+m)']");
 });

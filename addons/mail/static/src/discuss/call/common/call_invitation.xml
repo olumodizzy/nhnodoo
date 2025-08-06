@@ -29,12 +29,12 @@
             </div>
             <div class="d-flex justify-content-center align-items-center w-100 px-3 mt-auto gap-2 z-1" t-att-class="{ 'pb-3': state.videoStream }">
                 <button class="btn user-select-none p-1 rounded-circle border-0 btn-danger"
-                    aria-label="Refuse"
-                    title="Refuse"
-                    t-on-click="onClickRefuse">
+                    aria-label="Reject"
+                    title="Reject"
+                    t-on-click="onClickReject">
                     <i class="fa-lg fa-fw m-2 oi oi-close"/>
                 </button>
-                <button t-if="props.thread.rtcInvitingSession.is_camera_on" class="btn user-select-none p-1 rounded-circle border-0 btn-success"
+                <button class="btn user-select-none p-1 rounded-circle border-0 btn-success"
                     aria-label="Accept with camera"
                     title="Accept with camera"
                     t-on-click="(ev) => this.onClickAccept(ev, { camera: true })">
