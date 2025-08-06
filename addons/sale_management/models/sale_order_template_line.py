@@ -59,6 +59,20 @@ class SaleOrderTemplateLine(models.Model):
         ('line_subsection', "Subsection"),
         ('line_note', "Note")], default=False)
 
+    # Section-related fields
+    is_optional = fields.Boolean(
+        string="Optional Section",
+        default=False,
+    )
+    collapse_prices = fields.Boolean(
+        string="Collapse Prices",
+        default=False,
+    )
+    collapse_composition = fields.Boolean(
+        string="Collapse Composition",
+        default=False,
+    )
+
     #=== COMPUTE METHODS ===#
 
     @api.depends('product_id', 'product_id.uom_id', 'product_id.uom_ids')

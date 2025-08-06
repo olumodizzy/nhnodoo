@@ -22,7 +22,7 @@ function getPreviousSectionRecords(list, record) {
     return sectionRecords;
 }
 
-function getSectionRecords(list, record, subSection) {
+export function getSectionRecords(list, record, subSection) {
     const { sectionRecords } = getRecordsUntilSection(list, record, true, subSection);
     return sectionRecords;
 }
