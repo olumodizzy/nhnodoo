@@ -16,6 +16,10 @@ threadActionsRegistry
             component.orm.silent.call("mail.message", "mark_all_as_read");
         },
         sequence: 1,
+        setup() {
+            const component = useComponent();
+            component.orm = useService("orm");
+        },
         text: _t("Mark all read"),
     })
     .add("unstar-all", {
