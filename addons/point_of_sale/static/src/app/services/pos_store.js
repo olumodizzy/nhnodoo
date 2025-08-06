@@ -2059,6 +2059,11 @@ export class PosStore extends WithLazyGetterTrap {
             }
         );
     }
+    orderContainsProduct(product) {
+        return this.getOrder()?.lines.some(
+            (line) => line.product_id?.product_tmpl_id.id == product.id
+        );
+    }
     async loadSampleData() {
         const isPosManager = await user.hasGroup("point_of_sale.group_pos_manager");
         if (!isPosManager) {
