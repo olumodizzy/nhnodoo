@@ -999,6 +999,7 @@ export class PosStore extends WithLazyGetterTrap {
         }
 
         let to_merge_orderline;
+        let lineToReturn = line;
         for (const curLine of order.lines) {
             if (curLine.id !== line.id) {
                 if (curLine.canBeMergedWith(line) && merge !== false) {
@@ -1010,6 +1011,7 @@ export class PosStore extends WithLazyGetterTrap {
         if (to_merge_orderline) {
             to_merge_orderline.merge(line);
             line.delete();
+            lineToReturn = to_merge_orderline;
             this.selectOrderLine(order, to_merge_orderline);
         } else if (!selectedOrderline) {
             this.selectOrderLine(order, order.getLastOrderline());
@@ -1039,7 +1041,15 @@ export class PosStore extends WithLazyGetterTrap {
             this.hasJustAddedProduct = false;
         }, 3000);
 
+<<<<<<< 43d3fbbfd6b0c5e471c6ce45e2c5ad62fae52819:addons/point_of_sale/static/src/app/services/pos_store.js
         return order.getSelectedOrderline();
+||||||| af38f17ba299480f5b2f3204d97a09cbf5087721:addons/point_of_sale/static/src/app/store/pos_store.js
+        // FIXME: If merged with another line, this returned object is useless.
+        return line;
+=======
+        // FIXME: If merged with another line, this returned object is useless.
+        return lineToReturn;
+>>>>>>> 4476cec6e72f0c4abc5e7cfc38ce59ae0ded0f76:addons/point_of_sale/static/src/app/store/pos_store.js
     }
 
     createPrinter(config) {
