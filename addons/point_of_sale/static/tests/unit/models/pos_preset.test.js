@@ -1,5 +1,5 @@
 import { test, describe, expect } from "@odoo/hoot";
-import { setupPosEnv } from "../utils";
+import { setupPosEnv, getFilledOrder } from "../utils";
 import { definePosModels } from "../data/generate_model_definitions";
 
 definePosModels();
@@ -25,5 +25,12 @@ describe("pos.preset", () => {
         }
         // expect at least 5 days with slots (Monday to Friday)
         expect(daysWithSlot).toBe(5);
+    });
+
+    test("presetWithoutClient", async () => {
+        const store = await setupPosEnv();
+        store.config.default_preset_id.identification = "address";
+        const order = await getFilledOrder(store);
+        expect(order.preset_id).toBe(store.config.default_preset_id);
     });
 });
