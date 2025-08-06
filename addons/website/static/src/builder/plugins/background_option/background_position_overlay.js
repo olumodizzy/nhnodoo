@@ -1,10 +1,17 @@
 import { scrollTo } from "@html_builder/utils/scrolling";
-import { Component, onMounted, onWillStart, onWillUnmount, useEffect, useRef } from "@odoo/owl";
+import {
+    Component,
+    onMounted,
+    onWillStart,
+    onWillUnmount,
+    useEffect,
+    useExternalListener,
+    useRef,
+} from "@odoo/owl";
 
 export class BackgroundPositionOverlay extends Component {
     static template = "website.BackgroundPositionOverlay";
     static props = {
-        outerHtmlEditingElement: { type: String },
         editingElement: { validate: (p) => p.nodeType === Node.ELEMENT_NODE },
         mockEditingElOnImg: { validate: (p) => p.tagName === "IMG" },
         applyPosition: { type: Function },
@@ -13,10 +20,23 @@ export class BackgroundPositionOverlay extends Component {
     };
 
     setup() {
-        this.parentBgDraggerRef = useRef("parentBgDragger");
+        this.iframe = this.props.editable.ownerDocument.defaultView.frameElement;
+        this.bgDraggerRef = useRef("bgDragger");
         this.backgroundOverlayRef = useRef("backgroundOverlay");
         this.overlayContentRef = useRef("overlayContent");
+        this.overlayMask = useRef("overlayMask");
+        this.builderOverlayContainer = document.querySelector(
+            "[data-oe-local-overlay-id='builder-overlay-container']"
+        );
         this._dimensionOverlay = this.dimensionOverlay.bind(this);
+        this.targetContainerEl = this.props.editingElement.classList.contains("s_parallax_bg")
+            ? this.props.editingElement.parentElement
+            : this.props.editingElement;
+
+        // Discard when clicking anywhere on the page
+        const editableDocument = this.props.editable.ownerDocument;
+        useExternalListener(editableDocument, "pointerdown", this.discard.bind(this));
+        useExternalListener(document, "pointerdown", this.discard.bind(this));
 
         onWillStart(async () => {
             const position = getComputedStyle(this.props.editingElement)
@@ -45,16 +65,21 @@ export class BackgroundPositionOverlay extends Component {
         });
 
         onMounted(() => {
-            this.bgDraggerEl = this.parentBgDraggerRef.el.children[0];
             this.dimensionOverlay();
-            this.bgDraggerEl.style.backgroundAttachment = getComputedStyle(
-                this.props.editingElement
-            ).backgroundAttachment;
-            window.addEventListener("resize", this._dimensionOverlay);
+            this.targetContainerEl.classList.add("o_we_background_positioning");
+            this.backgroundOverlayRef.el.addEventListener("wheel", (e) => {
+                if (e.ctrlKey) {
+                    return;
+                }
+                this.iframe.contentWindow.scrollBy(e.deltaX, e.deltaY);
+            });
+
+            this.iframe.contentWindow.addEventListener("resize", this._dimensionOverlay);
+            this.iframe.contentWindow.addEventListener("scroll", this._dimensionOverlay);
         });
 
         useEffect(() => {
-            this.tooltip = window.Tooltip.getOrCreateInstance(this.parentBgDraggerRef.el, {
+            this.tooltip = window.Tooltip.getOrCreateInstance(this.bgDraggerRef.el, {
                 trigger: "manual",
                 container: this.backgroundOverlayRef.el,
             });
@@ -62,24 +87,38 @@ export class BackgroundPositionOverlay extends Component {
         });
 
         onWillUnmount(() => {
-            window.removeEventListener("resize", this._dimensionOverlay);
+            this.iframe.contentWindow.removeEventListener("resize", this._dimensionOverlay);
+            this.iframe.contentWindow.removeEventListener("scroll", this._dimensionOverlay);
+            this.builderOverlayContainer.style.clipPath = "";
+            this.targetContainerEl.classList.remove("o_we_background_positioning");
             this.tooltip.dispose();
+            if (this._styleObserver) {
+                this._styleObserver.disconnect();
+            }
         });
     }
 
     apply() {
-        this.props.applyPosition(getComputedStyle(this.bgDraggerEl).backgroundPosition);
+        this.props.applyPosition(getComputedStyle(this.props.editingElement).backgroundPosition);
+    }
+
+    discard() {
+        this.props.editingElement.style.backgroundPosition = `${this.originalPosition.left}% ${this.originalPosition.top}%`;
+        this.props.discardPosition();
     }
 
     onDragBackgroundStart(ev) {
-        this.bgDraggerEl.classList.add("o_we_grabbing");
-        const documentEl = window.document;
         const onDragBackgroundMove = this.onDragBackgroundMove.bind(this);
+        this.bgDraggerRef.el.classList.add("o_we_grabbing");
+
+        const documentEl = window.document;
+        documentEl.body.style.cursor = "grabbing";
         documentEl.addEventListener("mousemove", onDragBackgroundMove);
         documentEl.addEventListener(
             "mouseup",
             () => {
-                this.bgDraggerEl.classList.remove("o_we_grabbing");
+                this.bgDraggerRef.el.classList.remove("o_we_grabbing");
+                documentEl.body.style.cursor = "";
                 documentEl.removeEventListener("mousemove", onDragBackgroundMove);
             },
             { once: true }
@@ -111,7 +150,7 @@ export class BackgroundPositionOverlay extends Component {
             ? percentPosition.top
             : this.originalPosition.top;
 
-        this.bgDraggerEl.style.backgroundPosition = `${percentPosition.left}% ${percentPosition.top}%`;
+        this.props.editingElement.style.backgroundPosition = `${percentPosition.left}% ${percentPosition.top}%`;
 
         function clamp(val, bounds) {
             // We sort the bounds because when one dimension of the rendered
@@ -123,32 +162,70 @@ export class BackgroundPositionOverlay extends Component {
     }
 
     dimensionOverlay() {
-        // Sets the overlay in the right place so that the draggable
-        // background sizes the background item like the editing element.
-        this.backgroundOverlayRef.el.style.width = `${this.props.editable.clientWidth}px`;
-        this.backgroundOverlayRef.el.style.height = `${this.props.editable.clientHeight}px`;
+        const iframeRect = this.iframe.getBoundingClientRect();
+        const targetContainerRect = this.targetContainerEl.getBoundingClientRect();
+        const scale = this.getIframeContainerScale();
+        const scaledTargetContainerRect = {
+            top: scale * targetContainerRect.top,
+            right: scale * targetContainerRect.right,
+            bottom: scale * targetContainerRect.bottom,
+            left: scale * targetContainerRect.left,
+            width: scale * targetContainerRect.width,
+            height: scale * targetContainerRect.height,
+        };
 
-        const overlayContentEl = this.overlayContentRef.el;
-        const targetRect = this.props.editingElement.getBoundingClientRect();
-        overlayContentEl.style.left = `${targetRect.left + window.scrollX}px`;
+        const clipPath = `polygon(
+            evenodd,
+            0 0, 100% 0,100% 100%, 0 100%, 0 0,
+            ${scaledTargetContainerRect.left}px ${scaledTargetContainerRect.top}px,
+            ${scaledTargetContainerRect.right}px ${scaledTargetContainerRect.top}px,
+            ${scaledTargetContainerRect.right}px ${scaledTargetContainerRect.bottom}px,
+            ${scaledTargetContainerRect.left}px ${scaledTargetContainerRect.bottom}px,
+            ${scaledTargetContainerRect.left}px ${scaledTargetContainerRect.top}px)
+        `;
+        this.overlayMask.el.style.clipPath = clipPath;
+        this.builderOverlayContainer.style.clipPath = clipPath;
 
-        this.bgDraggerEl.style.setProperty(
+        Object.assign(this.backgroundOverlayRef.el.style, {
+            left: `${iframeRect.left}px`,
+            top: `${iframeRect.top}px`,
+            height: `${iframeRect.height}px`,
+            width: `${this.props.editable.clientWidth * scale}px`,
+        });
+        Object.assign(this.overlayContentRef.el.style, {
+            left: `${scaledTargetContainerRect.left}px`,
+            top: `${scaledTargetContainerRect.top}px`,
+        });
+        const overlayButtonsEl = this.overlayContentRef.el.querySelector(".o_we_overlay_buttons");
+        overlayButtonsEl.style.top = `${Math.max(0, -scaledTargetContainerRect.top)}px`;
+
+        this.bgDraggerRef.el.style.setProperty(
             "width",
-            `${this.props.editingElement.clientWidth}px`,
+            `${scaledTargetContainerRect.width}px`,
             "important"
         );
-        this.bgDraggerEl.style.setProperty(
+        this.bgDraggerRef.el.style.setProperty(
             "height",
-            `${this.props.editingElement.clientHeight}px`,
+            `${scaledTargetContainerRect.height}px`,
             "important"
         );
 
-        const topPos = Math.max(
-            0,
-            window.scrollY -
-                (this.props.editingElement.getBoundingClientRect().top + window.scrollY)
-        );
-        overlayContentEl.querySelector(".o_we_overlay_buttons").style.top = `${topPos}px`;
+        // Refresh tooltip position after overlay reposition
+        if (this.tooltip) {
+            this.tooltip.update();
+        }
+    }
+
+    getIframeContainerScale() {
+        const matrix = getComputedStyle(this.iframe.parentElement).transform;
+        if (matrix === "none") {
+            return 1;
+        }
+        const values = matrix
+            .match(/matrix\(([^)]+)\)/)[1]
+            .split(",")
+            .map(parseFloat);
+        return values[0];
     }
 
     /**
