@@ -8,23 +8,7 @@ import {
     setSuggestParameters,
 } from "./tour_helpers";
 
-const { DateTime } = luxon;
-
-/**
- * Sets the date on the client to a specific timestamp using luxon's DateTime.fromFormat(jsDate, fmt)
- * @param {string} jsDate A date time string
- * @param {string} fmt The format of jsDate param (default: yyyy-LL-dd HH:mm:ss).
- */
-function freezeDateTime(jsDate, fmt = "yyyy-LL-dd HH:mm:ss") {
-    return [
-        {
-            trigger: "body",
-            run: () => {
-                DateTime.now = () => DateTime.fromFormat(jsDate, fmt);
-            },
-        },
-    ];
-}
+import { freezeDateTime } from "@stock/../tests/tours/tour_helper";
 
 /**
  * Checks that the Suggest UI in the search panel works well
@@ -42,7 +26,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
         ...selectPOVendor("Julia Agrolait"),
         ...goToCatalogFromPO(),
         toggleSuggest(),
-        { trigger: "button[name='toggle_suggest_catalog'].fa-toggle-off" },
+        { trigger: 'div[name="search-suggest-toggle"] input:not(:checked)' },
         {
             content: "Check suggest fields hidden when suggest is off",
             trigger: ".o_kanban_view.o_purchase_product_kanban_catalog_view",
@@ -63,9 +47,9 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
         },
         ...goToPOFromCatalog(),
         ...goToCatalogFromPO(),
-        { trigger: "button[name='toggle_suggest_catalog'].fa-toggle-off" }, // Should still be off
+        { trigger: 'div[name="search-suggest-toggle"] input:not(:checked)' },
         toggleSuggest(),
-        { trigger: "button[name='toggle_suggest_catalog'].fa-toggle-on" },
+        { trigger: 'div[name="search-suggest-toggle"] input:checked' },
         ...setSuggestParameters({ basedOn: "Last 3 months", nbDays: 90, factor: 100, wait: 1000 }),
         // TODO test multiwarehouse in seperate JS test
         {
@@ -81,7 +65,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
         ...selectPOWarehouse("Base Warehouse: Receipts"), // Still the same PO, no need to reset vendor
         ...goToCatalogFromPO(),
         { trigger: ".o_kanban_view.o_purchase_product_kanban_catalog_view" },
-        { trigger: "button[name='toggle_suggest_catalog'].fa-toggle-on" }, // Should still be ON
+        { trigger: 'div[name="search-suggest-toggle"] input:checked' },
         ...setSuggestParameters({ basedOn: "Last 7 days", nbDays: 28, factor: 50, wait: 1000 }),
         {
             content: "Check the expected total suggest price match expectations",
@@ -218,7 +202,7 @@ function checkKanbanRecordHighlight(product, expected_order) {
 /**
  * Checks that the Suggest UI and the Kanban record interactions
  * (monthly demand, suggest_qtys, ADD suggested qtys)
- * TODO: filtering attributes and categories
+ * TODO: filtering attributes and categories (including Group by)
  * TODO: Check monthly demand and Suggested qty when changing warehouse
  */
 registry.category("web_tour.tours").add("test_purchase_catalog_suggest_kanban", {

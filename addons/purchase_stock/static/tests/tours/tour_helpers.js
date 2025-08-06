@@ -127,7 +127,7 @@ export function goToPOFromCatalog() {
  */
 export function toggleSuggest() {
     return {
-        trigger: 'button[name="toggle_suggest_catalog"]',
+        trigger: 'div[name="search-suggest-toggle"] input',
         run: "click",
     };
 }

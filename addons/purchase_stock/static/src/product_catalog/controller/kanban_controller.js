@@ -2,6 +2,7 @@ import { ProductCatalogKanbanController } from "@product/product_catalog/kanban_
 import { onWillStart, useState, useSubEnv, useEffect } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
 import { useDebounced } from "@web/core/utils/timing";
+import { useBus } from "@web/core/utils/hooks";
 
 const { DateTime } = luxon; // Using luxon to freeze DT on client during tours
 
@@ -22,6 +23,14 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             digits: this.props.context.product_catalog_digits,
             vendorName: this.props.context.vendor_name,
             suggestToggle: this._loadSuggestToggleState(), // defaults to isOn = true
+        });
+
+        // On SearchModel filter change (including sidebar category selection)
+        // recompute suggest and reload grid
+        useBus(this.env.searchModel, "update", () => {
+            if (this.state.suggestToggle.isOn) {
+                debouncedSync();
+            }
         });
 
         onWillStart(async () => {
@@ -54,7 +63,7 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
                 this.model.config.domain,
                 this._getCatalogContext(),
             ]);
-            this.model.root.load();
+            this._reload_grid();
         };
 
         useSubEnv({
@@ -68,10 +77,16 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
     async _reload_grid() {
         this.model.config.context = this._getCatalogContext(this.state.suggestToggle.isOn);
         await this.model.root.load({}); // No other way for JS to know that product.product suggest values changed
-        if (this.state.suggestToggle.isOn) {
+        if (this.state.suggestToggle.isOn && this.env.model.config.groupBy.length == 0) {
             const cards = [...this.model.root.records];
             cards.sort((a, b) => (b.data.suggested_qty || 0) - (a.data.suggested_qty || 0));
             this.model.root.records = cards;
+        } else if (this.state.suggestToggle.isOn) {
+            for (const group of this.model.root.groups || []) {
+                const cards = [...group.list.records];
+                cards.sort((a, b) => (b.data.suggested_qty || 0) - (a.data.suggested_qty || 0));
+                group.list.records = cards;
+            }
         }
     }
 
