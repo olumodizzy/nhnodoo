@@ -1116,10 +1116,10 @@ class TransactionCase(BaseCase):
         # restore environments after the test to avoid invoking flush() with an
         # invalid environment (inexistent user id) from another test
         envs = self.env.transaction.envs
-        for env in list(envs):
+        for env in envs:
             self.addCleanup(env.clear)
         # restore the set of known environments as it was at setUp
-        self.addCleanup(envs.update, list(envs))
+        self.addCleanup(envs.extend, list(envs))
         self.addCleanup(envs.clear)
 
         self.addCleanup(self.muted_registry_logger(self.registry.clear_all_caches))
