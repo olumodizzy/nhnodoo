@@ -609,6 +609,7 @@ export class Rtc extends Record {
         this.state.hasPendingRequest = true;
         await this.rpcLeaveCall(channel);
         this.endCall(channel);
+        channel.savedRtcState = null;
         this.state.hasPendingRequest = false;
     }
 
@@ -1340,6 +1341,7 @@ export class Rtc extends Record {
             this.notification.add(_t("Your browser does not support webRTC."), { type: "warning" });
             return;
         }
+        const savedRtcState = channel.savedRtcState;
         this.pttExtService.subscribe();
         this.state.hasPendingRequest = true;
         const data = await rpc(
@@ -1391,6 +1393,19 @@ export class Rtc extends Record {
         await this.resetMicAudioTrack({ force: audio });
         if (!this.state.channel?.id) {
             return;
+        }
+        if (savedRtcState) {
+            const { is_muted, isFullscreen, raisingHand, useBlur } = savedRtcState;
+            if (is_muted) {
+                this.mute();
+            } else {
+                this.unmute();
+            }
+            if (isFullscreen) {
+                this.enterFullscreen();
+            }
+            this.store.settings.useBlur = useBlur;
+            this.raiseHand(raisingHand);
         }
         this.soundEffectsService.play("call-join");
         this._host();

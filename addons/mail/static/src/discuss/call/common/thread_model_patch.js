@@ -100,6 +100,34 @@ const ThreadPatch = {
                 return this.rtc_session_ids.filter((s) => s.hasVideo).length;
             },
         });
+        /**
+         * Keep current RTC state to be able to recover it after an unexpected disconnect.
+         *
+         * @type {{ is_muted: boolean, isFullscreen: boolean, raisingHand: string, useBlur: boolean }}
+         */
+        this.savedRtcState = fields.Attr(null, {
+            compute() {
+                const currentSession = this.store.rtc.selfSession;
+                if (currentSession?.channel.eq(this)) {
+                    return {
+                        is_muted: currentSession.is_muted,
+                        raisingHand: currentSession.raisingHand,
+                        isFullscreen: this.store.rtc.state.isFullscreen,
+                        useBlur: this.store.settings.useBlur,
+                    };
+                }
+                return JSON.parse(localStorage.getItem(`discuss_channel_rtc_state_${this.id}`));
+            },
+            onUpdate() {
+                const key = `discuss_channel_rtc_state_${this.id}`;
+                if (this.savedRtcState) {
+                    localStorage.setItem(key, JSON.stringify(this.savedRtcState));
+                } else {
+                    localStorage.removeItem(key);
+                }
+            },
+            eager: true,
+        });
     },
     get showCallView() {
         return !this.store.rtc.state.isFullscreen && this.rtc_session_ids.length > 0;
