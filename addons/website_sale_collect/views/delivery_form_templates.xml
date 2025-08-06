@@ -24,6 +24,39 @@
                     <t t-out="order_line.product_id.name"/>
                     ( <t t-out="order_line.shop_warning"/> )
                     <div name="o_wsale_unavailable_line_button_container">
+                        <t t-set="has_stock_notification"
+                            t-value="order_line.product_id._has_stock_notification(order_line.order_id.partner_id) or request and order_line.product_id.id in request.session.get('product_with_stock_notification_enabled', set())"/>
+                        <div id="stock_notification_div" t-if="not order_line.product_id.allow_out_of_stock_order">
+                            <div class="btn btn-link px-0" t-if="not has_stock_notification"
+                                id="product_stock_notification_message">
+                                <small>
+                                    <i class="fa fa-envelope-o me-2"/>Get notified when back in stock
+                                </small>
+                            </div>
+                            <div id="stock_notification_form" class="d-none">
+                                <div class="input-group">
+                                    <input class="form-control"
+                                        id="stock_notification_input" name="email"
+                                        type="text"
+                                        placeholder="youremail@gmail.com"
+                                        t-att-value="order_line.order_id.partner_id.email or request.session.get('stock_notification_email', '')"/>
+                                    <input name="product_id" type="hidden" t-att-value="order_line.product_id.id"/>
+                                    <div id="product_stock_notification_form_submit_button" class="btn btn-primary">
+                                        <i class="fa fa-paper-plane"/>
+                                    </div>
+                                </div>
+                                <div id="stock_notification_input_incorrect" class="d-none form-text text-danger">
+                                    Invalid email
+                                </div>
+                            </div>
+                            <div id="stock_notification_success_message" class="text-muted"
+                                t-att-class="'text-muted' if has_stock_notification else 'd-none'">
+                                <small>
+                                    <i class="fa fa-bell"/>
+                                    We'll notify you once the product is back in stock.
+                                </small>
+                            </div>
+                        </div>
                         <a
                             title="Remove from cart"
                             href='#'
