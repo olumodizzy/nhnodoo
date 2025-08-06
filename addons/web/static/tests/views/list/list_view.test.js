@@ -2346,7 +2346,7 @@ test(`grouped list rendering with default_group_by m2o field: add group`, async 
         type: "list",
         arch: `<list default_group_by="m2o"><field name="foo"/></list>`,
     });
-    expect(`.o_group_header:eq(0) th`).toHaveCount(1);
+    expect(`.o_group_header:eq(0) th`).toHaveCount(2);
     expect(queryAllTexts(".o_group_name")).toEqual(["Value 1 (3)", "Value 2 (1)"]);
     expect(`.o_list_footer td > button`).toHaveText("Add a M2o");
     await contains(`.o_list_footer td > button`).click();
@@ -2393,7 +2393,7 @@ test(`grouped list rendering with groupby m2o field: edit group`, async () => {
     await getService("action").doAction(1);
 
     expect(queryAllTexts(`.o_group_name`)).toEqual(["Value 1 (3)", "Value 2 (1)"]);
-    expect(`.o_group_header:first .o_group_config`).toHaveCount(1);
+    expect(`.o_group_header:first th:last .o_group_config`).toHaveCount(1);
     await contains(`.o_group_header:first .o_group_config button`, { visible: false }).click();
     expect(`.o-dropdown--group-config-menu`).toHaveCount(1);
     await contains(`.o-dropdown--group-config-menu .o_group_edit`).click();

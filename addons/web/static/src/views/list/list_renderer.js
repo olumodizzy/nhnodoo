@@ -323,7 +323,8 @@ export class ListRenderer extends Component {
         return !!(
             this.displayOptionalFields ||
             this.activeActions.onDelete ||
-            this.hasOptionalOpenFormViewColumn
+            this.hasOptionalOpenFormViewColumn ||
+            this.props.list.isGrouped
         );
     }
 
@@ -1099,7 +1100,7 @@ export class ListRenderer extends Component {
         if (this.hasOpenFormViewColumn) {
             colspan++;
         }
-        return colspan;
+        return colspan - +this.props.list.isGrouped;
     }
 
     getGroupPagerProps(group) {
@@ -1936,7 +1937,9 @@ export class ListRenderer extends Component {
             return false;
         }
         const focusableEls = getTabableElements(cell).filter(
-            (el) => el === document.activeElement || ["INPUT", "BUTTON", "TEXTAREA"].includes(el.tagName)
+            (el) =>
+                el === document.activeElement ||
+                ["INPUT", "BUTTON", "TEXTAREA"].includes(el.tagName)
         );
         const index = focusableEls.indexOf(document.activeElement);
         return (
