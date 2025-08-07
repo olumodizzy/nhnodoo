@@ -25,6 +25,16 @@ def _build_zip_from_data(docs_data):
     return buffer.getvalue()
 
 
+def _generate_error_txt_file(missing_documents: list[str]):
+    content = "Error: Couldn't Generate Documents for the Following\n"
+    content += "\n".join(missing_documents)
+    return {
+        'filename': "error.txt",
+        'filetype': 'text/plain',
+        'content': content,
+    }
+
+
 class AccountDocumentDownloadController(http.Controller):
 
     @http.route('/account/download_invoice_attachments/<models("ir.attachment"):attachments>', type='http', auth='user')
@@ -50,6 +60,7 @@ class AccountDocumentDownloadController(http.Controller):
         invoices.check_access('read')
         invoices.line_ids.check_access('read')
         docs_data = []
+        missing_documents = []
         for invoice in invoices:
             if filetype == 'all' and (doc_data := invoice._get_invoice_legal_documents_all(allow_fallback=allow_fallback)):
                 docs_data += doc_data
@@ -57,6 +68,10 @@ class AccountDocumentDownloadController(http.Controller):
                 if (errors := doc_data.get('errors')) and len(invoices) == 1:
                     raise UserError(_("Error while creating XML:\n- %s", '\n- '.join(errors)))
                 docs_data.append(doc_data)
+            elif invoice.state == 'posted':
+                missing_documents.append(invoice.name)
+        if missing_documents and docs_data:
+            docs_data.append(_generate_error_txt_file(missing_documents))
         if len(docs_data) == 1:
             doc_data = docs_data[0]
             headers = _get_headers(doc_data['filename'], doc_data['filetype'], doc_data['content'])
@@ -65,3 +80,5 @@ class AccountDocumentDownloadController(http.Controller):
             zip_content = _build_zip_from_data(docs_data)
             headers = _get_headers(_('invoices') + '.zip', 'zip', zip_content)
             return request.make_response(zip_content, headers)
+        else:
+            raise UserError(_("There are no available documents to export. Please ensure the selected invoices have been sent or contain PDF/XML files."))
