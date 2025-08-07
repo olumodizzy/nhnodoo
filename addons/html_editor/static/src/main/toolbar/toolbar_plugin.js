@@ -1,6 +1,6 @@
 import { Plugin } from "@html_editor/plugin";
 import { isZWS } from "@html_editor/utils/dom_info";
-import { reactive } from "@odoo/owl";
+import { Component, reactive, xml } from "@odoo/owl";
 import { composeToolbarButton, Toolbar } from "./toolbar";
 import { hasTouch } from "@web/core/browser/feature_detection";
 import { registry } from "@web/core/registry";
@@ -137,15 +137,17 @@ const MIN_SIZE_FOR_COMPACT = 7;
 /**
  * @typedef { Object } ToolbarShared
  * @property { ToolbarPlugin['getToolbarInfo'] } getToolbarInfo
+ * @property { ToolbarPlugin['closeToolbar'] } closeToolbar
  */
 
 export class ToolbarPlugin extends Plugin {
     static id = "toolbar";
     static dependencies = ["overlay", "selection", "userCommand"];
-    static shared = ["getToolbarInfo"];
+    static shared = ["getToolbarInfo", "closeToolbar"];
     resources = {
         selectionchange_handlers: this.handleSelectionChange.bind(this),
         selection_leave_handlers: () => this.closeToolbar(),
+        prevent_closing_overlay_predicates: (ev) => this.overlay.overlayContainsElement(ev.target),
         step_added_handlers: () => this.updateToolbar(),
         user_commands: {
             id: "expandToolbar",
@@ -185,7 +187,7 @@ export class ToolbarPlugin extends Plugin {
         this.isMobileToolbar = hasTouch() && window.visualViewport;
 
         if (this.isMobileToolbar) {
-            this.overlay = new MobileToolbarOverlay(this.editable);
+            this.overlay = new MobileToolbarOverlay(this.editable, this.dependencies.overlay);
         } else {
             this.overlay = this.dependencies.overlay.createOverlay(Toolbar, {
                 positionOptions: {
@@ -398,11 +400,8 @@ export class ToolbarPlugin extends Plugin {
     }
 
     shouldPreventClosing() {
-        // Should check in the document with overlays.
-        const preventClosing = document
-            .getSelection()
-            ?.anchorNode?.closest?.("[data-prevent-closing-overlay]");
-        return preventClosing?.dataset?.preventClosingOverlay === "true";
+        const anchorNode = document.getSelection()?.anchorNode;
+        return anchorNode && this.overlay.overlayContainsElement(anchorNode);
     }
 
     updateNamespace(targetedNodes) {
@@ -485,15 +484,23 @@ export class ToolbarPlugin extends Plugin {
 }
 
 class MobileToolbarOverlay {
-    constructor(editable) {
+    constructor(editable, overlayShared) {
         this.isOpen = false;
         this.overlayId = `mobile_toolbar_${Math.random().toString(16).slice(2)}`;
         this.editable = editable;
+        this.fakeOverlay = overlayShared.createOverlay(
+            class extends Component {
+                static template = xml`<div/>`;
+                static props = [];
+            },
+            { closeOnPointerdown: false }
+        );
     }
 
     open({ props }) {
         props.class = "shadow";
         if (!this.isOpen) {
+            this.fakeOverlay.open({});
             const modal = this.editable.closest(".o_modal_full");
             if (modal) {
                 // Same height of the toolbar
@@ -508,11 +515,16 @@ class MobileToolbarOverlay {
     }
 
     close() {
+        this.fakeOverlay.close();
         const modal = this.editable.closest(".o_modal_full");
         if (modal) {
             modal.style.paddingBottom = "";
         }
         registry.category("main_components").remove(this.overlayId, "MobileToolbar");
         this.isOpen = false;
+    }
+
+    overlayContainsElement(el) {
+        return this.fakeOverlay.overlayContainsElement(el);
     }
 }
