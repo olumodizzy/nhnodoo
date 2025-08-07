@@ -1,7 +1,6 @@
 import { Builder } from "@html_builder/builder";
-import { CORE_PLUGINS as CORE_BUILDER_PLUGINS } from "@html_builder/core/core_plugins";
+import { CORE_PLUGINS } from "@html_builder/core/core_plugins";
 import { removePlugins } from "@html_builder/utils/utils";
-import { MAIN_PLUGINS as MAIN_EDITOR_PLUGINS } from "@html_editor/plugin_sets";
 import { Component } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { DYNAMIC_PLACEHOLDER_PLUGINS } from "@html_editor/backend/plugin_sets";
@@ -21,31 +20,22 @@ export class MassMailingBuilder extends Component {
             ...registry.category("mass_mailing-plugins").getAll(),
         ]);
         // TODO EGGMAIL: copied from website, check if something needs to be changed here
-        const mainEditorPluginsToRemove = [
-            "PowerButtonsPlugin",
-            "DoubleClickImagePreviewPlugin",
-            "SeparatorPlugin",
-            "StarPlugin",
-            "BannerPlugin",
-            "MoveNodePlugin",
-            "ColorPlugin", // it's duplicated in the builder
+        const pluginsToRemove = [
+            "BuilderFontPlugin", // Makes call to Google API (can't be used for emails)
+            "SavePlugin",
+            "SaveSnippetPlugin",
+            "AnchorPlugin",
         ];
-        const mainEditorPlugins = new Set(
-            removePlugins([...MAIN_EDITOR_PLUGINS], mainEditorPluginsToRemove)
-        );
-        const coreBuilderPluginsToRemove = ["SavePlugin", "SaveSnippetPlugin", "AnchorPlugin"];
-        const builderEditorPlugins = new Set(
-            removePlugins([...CORE_BUILDER_PLUGINS], coreBuilderPluginsToRemove)
-        );
+        const builderEditorPlugins = new Set(removePlugins([...CORE_PLUGINS], pluginsToRemove));
         const optionalPlugins = new Set([
             ...(this.props.builderProps.config.dynamicPlaceholder
-                ? removePlugins(DYNAMIC_PLACEHOLDER_PLUGINS, ["PromptPlugin"])
+                ? removePlugins(
+                      DYNAMIC_PLACEHOLDER_PLUGINS,
+                      ["PromptPlugin"] // mass_mailing does not use the dependency banner plugin
+                  )
                 : []),
         ]);
-        const Plugins = mainEditorPlugins
-            .union(builderEditorPlugins)
-            .union(massMailingPlugins)
-            .union(optionalPlugins);
+        const Plugins = builderEditorPlugins.union(massMailingPlugins).union(optionalPlugins);
         builderProps.Plugins = Array.from(Plugins);
         return builderProps;
     }
