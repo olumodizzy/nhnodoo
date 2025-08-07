@@ -183,6 +183,7 @@ export class BuilderList extends Component {
         }
         const item = items.find((item) => item._id === id);
         item[propertyName] = value;
+        item.id = /^-?[0-9]{1,15}$/.test(value) ? parseInt(value) : value;
 
         if (commitToHistory) {
             this.commit(items);

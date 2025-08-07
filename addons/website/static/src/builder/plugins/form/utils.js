@@ -500,15 +500,10 @@ export function getListItems(fieldEl) {
     } else if (multipleInputsEl) {
         options = [...multipleInputsEl.querySelectorAll(".checkbox input, .radio input")];
     }
-    const isFieldElCustom = isFieldCustom(fieldEl);
     return options.map((opt) => {
         const name = selectEl ? opt : opt.nextElementSibling;
         return {
-            id: isFieldElCustom
-                ? opt.id
-                : /^-?[0-9]{1,15}$/.test(opt.value)
-                ? parseInt(opt.value)
-                : opt.value,
+            id: /^-?[0-9]{1,15}$/.test(opt.value) ? parseInt(opt.value) : opt.value,
             display_name: name.textContent.trim(),
             selected: selectEl ? opt.selected : opt.checked,
         };
