@@ -52,6 +52,11 @@ class MicrosoftOutlookController(http.Controller):
 
         return self._check_email_and_redirect_to_outlook_record(access_token, expiration, refresh_token, record_sudo)
 
+    @http.route('/microsoft_outlook/iap_confirm', type='http', auth='user')
+    def microsoft_outlook_iap_callback(self, model, rec_id, csrf_token, access_token, refresh_token, expiration, **kwargs):
+        record = self._get_outlook_record(model, rec_id, csrf_token)
+        return self._check_email_and_redirect_to_outlook_record(access_token, expiration, refresh_token, record)
+
     def _get_outlook_record(self, model_name, rec_id, csrf_token):
         """Return the given record after checking the CSRF token."""
         model = request.env[model_name]
