@@ -2,6 +2,7 @@ import { Builder } from "@html_builder/builder";
 import { CORE_PLUGINS } from "@html_builder/core/core_plugins";
 import { Img } from "@html_builder/core/img";
 import { SetupEditorPlugin } from "@html_builder/core/setup_editor_plugin";
+import { unformat } from "@html_editor/../tests/_helpers/format";
 import { LocalOverlayContainer } from "@html_editor/local_overlay_container";
 import { Plugin } from "@html_editor/plugin";
 import { withSequence } from "@html_editor/utils/resource";
@@ -51,6 +52,18 @@ function getSnippetView(snippets) {
     </snippets>`;
 }
 
+/**
+ * Creates snippet structure HTML for test fixtures
+ * @param {Object} options - Snippet structure configuration
+ * @param {string} options.name - The display name of the snippet
+ * @param {string} options.content - The HTML content of the snippet
+ * @param {string[]} [options.keywords=[]] - Search keywords for the snippet
+ * @param {string} options.groupName - The snippet group (category) name
+ * @param {string} [options.imagePreview=""] - URL to preview image
+ * @param {string|number} [options.moduleId=""] - Module ID if snippet belongs to a module
+ * @param {string} [options.moduleDisplayName=""] - Human-readable module name
+ * @returns {string} HTML string for the snippet structure
+ */
 export function getSnippetStructure({
     name,
     content,
@@ -322,20 +335,151 @@ export async function waitForSnippetDialog() {
     await waitFor(".o_add_snippet_dialog iframe.show.o_add_snippet_iframe");
 }
 
+// Snippet Testing Helpers
+// Use createTestSnippets() for most cases to replace repetitive getSnippetsDescription functions
+// Use createSnippetDescription() for individual snippet creation with full control
+// Use getBasicSection() for simple HTML section generation
+
+/**
+ * Creates a basic HTML section structure for test snippets
+ * @param {string} content - The content to place inside the section
+ * @param {Object} [options={}] - Configuration options
+ * @param {string} [options.name] - Name attribute for the section (data-name)
+ * @param {string} [options.snippet="s_test"] - Snippet class and data-snippet value
+ * @param {string} [options.additionalClassOnRoot=""] - Additional CSS classes for the root element
+ * @returns {string} Formatted HTML section element
+ */
+export function getBasicSection(
+    content,
+    { name, snippet = "s_test", additionalClassOnRoot = "" } = {}
+) {
+    let classes = snippet;
+    if (additionalClassOnRoot) {
+        classes += ` ${additionalClassOnRoot}`;
+    }
+    return unformat(
+        `<section class="${classes}" data-snippet="${snippet}" ${
+            name ? `data-name="${name}"` : ""
+        }><div class="test_a o-paragraph">${content}</div></section>`
+    );
+}
+
+/**
+ * Factory function to create standardized snippet description objects for tests
+ * @param {Object} options - Snippet description configuration
+ * @param {string} options.name - The snippet name
+ * @param {string} [options.groupName="general"] - The snippet group/category
+ * @param {number} [options.moduleId] - Module ID if snippet belongs to a module
+ * @param {string} [options.moduleDisplayName] - Human-readable module name
+ * @param {string} [options.content] - Static HTML content for the snippet
+ * @param {string[]} [options.keywords=[]] - Search keywords for the snippet
+ * @param {string} [options.imagePreview=""] - URL to preview image
+ * @param {boolean} [options.withName=false] - Whether to include snippet name in generated content
+ * @param {Function} [options.contentGenerator] - Function to generate dynamic content: (snippetName) => string
+ * @returns {Object} Snippet description object with standardized structure
+ */
+export function createSnippetDescription({
+    name,
+    groupName = "general",
+    moduleId,
+    moduleDisplayName,
+    content,
+    keywords = [],
+    imagePreview = "",
+    withName = false,
+    contentGenerator,
+}) {
+    let finalContent = content;
+
+    if (contentGenerator) {
+        finalContent = contentGenerator(withName ? name : "");
+    } else if (!content) {
+        finalContent = `<div>${name} Content</div>`;
+    }
+
+    const snippet = {
+        name,
+        groupName,
+        content: finalContent,
+        keywords,
+        imagePreview,
+    };
+
+    if (moduleId !== undefined) {
+        snippet.moduleId = moduleId;
+    }
+
+    if (moduleDisplayName !== undefined) {
+        snippet.moduleDisplayName = moduleDisplayName;
+    }
+
+    return snippet;
+}
+
+/**
+ * High-level helper to create multiple test snippets with consistent configuration
+ * Builds on createSnippetDescription to replace repetitive snippet functions in tests
+ * @param {Object} options - Configuration for snippet creation
+ * @param {Array} [options.snippets=[]] - Array of snippet configurations (see createSnippetDescription)
+ * @param {string} [options.snippets[].sectionContent] - Content for getBasicSection (alternative to content)
+ * @param {boolean} [options.useBasicSection=true] - Whether to use getBasicSection for content generation
+ * @param {boolean} [options.withName=false] - Whether to include snippet names in generated content
+ * @returns {Array} Array of snippet description objects created via createSnippetDescription
+ */
+export function createTestSnippets({ snippets = [], useBasicSection = true, withName = false }) {
+    return snippets.map((snippet) => {
+        const config = {
+            name: snippet.name,
+            groupName: snippet.groupName || "a",
+            keywords: snippet.keywords || [],
+            imagePreview: snippet.imagePreview || "",
+            withName: withName,
+        };
+
+        if (snippet.moduleId !== undefined) {
+            config.moduleId = snippet.moduleId;
+        }
+
+        if (snippet.moduleDisplayName !== undefined) {
+            config.moduleDisplayName = snippet.moduleDisplayName;
+        }
+
+        if (snippet.content) {
+            config.content = snippet.content;
+        } else if (useBasicSection) {
+            config.contentGenerator = (snippetName) =>
+                getBasicSection(snippet.sectionContent || snippet.name, {
+                    name: snippetName,
+                    snippet: snippet.snippet || "s_test",
+                    additionalClassOnRoot: snippet.additionalClassOnRoot || "",
+                });
+        } else {
+            config.contentGenerator = snippet.contentGenerator;
+        }
+
+        return createSnippetDescription(config);
+    });
+}
+
 export async function setupHTMLBuilderWithDummySnippet(content) {
-    const getSnippetEl = () => {
-        const className = "s_test";
-        return `<section class="${className}" data-snippet="s_test" data-name="Test">
+    const snippetEl = `<section class="s_test" data-snippet="s_test" data-name="Test">
             <div class="test_a"></div>
         </section>`;
-    };
-    const snippetsDescription = () => [{ name: "Test", groupName: "a", content: getSnippetEl() }];
+
+    const snippetsDescription = [
+        createSnippetDescription({
+            name: "Test",
+            groupName: "a",
+            content: snippetEl,
+        }),
+    ];
+
     const snippetsStructure = {
         snippets: {
             snippet_groups: [
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: snippetsDescription.map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },

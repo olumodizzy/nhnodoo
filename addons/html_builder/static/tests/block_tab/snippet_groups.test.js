@@ -1,9 +1,10 @@
-import { unformat } from "@html_editor/../tests/_helpers/format";
 import { beforeEach, expect, test } from "@odoo/hoot";
 import { animationFrame, click, queryAll, queryAllTexts, queryFirst } from "@odoo/hoot-dom";
 import { contains, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import {
     addDropZoneSelector,
+    createTestSnippets,
+    getBasicSection,
     getDragHelper,
     getSnippetStructure,
     setupHTMLBuilder,
@@ -12,18 +13,6 @@ import {
     waitForSnippetDialog,
 } from "../helpers";
 import { Builder } from "@html_builder/builder";
-
-function getBasicSection(content, { name, snippet = "s_test", additionalClassOnRoot = "" } = {}) {
-    let classes = snippet;
-    if (additionalClassOnRoot) {
-        classes += ` ${additionalClassOnRoot}`;
-    }
-    return unformat(
-        `<section class="${classes}" data-snippet="${snippet}" ${
-            name ? `data-name="${name}"` : ""
-        }><div class="test_a o-paragraph">${content}</div></section>`
-    );
-}
 
 let snippets;
 beforeEach(() => {
@@ -94,28 +83,30 @@ test("install an app from snippet structure", async () => {
         },
     });
 
-    const snippetsDescription = () => [
-        {
-            name: "Test 1",
-            moduleDisplayName: "Test 1 module",
-            groupName: "a",
-            content: getBasicSection("Yop"),
-            moduleId: 111,
-        },
-        {
-            name: "Test 2",
-            moduleDisplayName: "Test 2 module",
-            groupName: "a",
-            content: getBasicSection("Hello"),
-        },
-    ];
+    const snippetsDescription = createTestSnippets({
+        snippets: [
+            {
+                name: "Test 1",
+                moduleDisplayName: "Test 1 module",
+                groupName: "a",
+                sectionContent: "Yop",
+                moduleId: 111,
+            },
+            {
+                name: "Test 2",
+                moduleDisplayName: "Test 2 module",
+                groupName: "a",
+                sectionContent: "Hello",
+            },
+        ],
+    });
 
     await setupHTMLBuilder("<div><p>Text</p></div>", {
         snippets: {
             snippet_groups: [
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: snippetsDescription.map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -146,26 +137,15 @@ test("install an app from snippet structure", async () => {
 });
 
 test("open add snippet dialog + switch snippet category", async () => {
-    const snippetsDescription = (withName = false) => {
-        const name = "Test";
-        return [
-            {
-                name: name,
-                groupName: "a",
-                content: getBasicSection("Yop", { name: withName ? name : "" }),
-            },
-            {
-                name: name,
-                groupName: "a",
-                content: getBasicSection("Hello", { name: withName ? name : "" }),
-            },
-            {
-                name: name,
-                groupName: "b",
-                content: getBasicSection("Nice", { name: withName ? name : "" }),
-            },
-        ];
-    };
+    const getSnippetsDescription = (withName = false) =>
+        createTestSnippets({
+            snippets: [
+                { name: "Test", groupName: "a", sectionContent: "Yop" },
+                { name: "Test", groupName: "a", sectionContent: "Hello" },
+                { name: "Test", groupName: "b", sectionContent: "Nice" },
+            ],
+            withName: withName,
+        });
 
     await setupHTMLBuilder("<div><p>Text</p></div>", {
         snippets: {
@@ -173,7 +153,7 @@ test("open add snippet dialog + switch snippet category", async () => {
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
                 '<div name="B" data-oe-thumbnail="b.svg" data-oe-snippet-id="123" data-o-snippet-group="b"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: getSnippetsDescription().map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -195,7 +175,7 @@ test("open add snippet dialog + switch snippet category", async () => {
             (el) => el.innerHTML
         )
     ).toEqual(
-        snippetsDescription(true)
+        getSnippetsDescription(true)
             .filter((s) => s.groupName === "a")
             .map((s) => s.content)
     );
@@ -208,38 +188,37 @@ test("open add snippet dialog + switch snippet category", async () => {
             (el) => el.innerHTML
         )
     ).toEqual(
-        snippetsDescription(true)
+        getSnippetsDescription(true)
             .filter((s) => s.groupName === "b")
             .map((s) => s.content)
     );
 });
 
 test("search snippet in add snippet dialog", async () => {
-    const snippetsDescription = (withName = false) => {
-        const name1 = "gravy";
-        const name2 = "bandage";
-        const name3 = "banana";
-        return [
-            {
-                name: name1,
-                groupName: "a",
-                content: getBasicSection("content 1", { name: withName ? name1 : "" }),
-                keywords: ["jumper"],
-            },
-            {
-                name: name2,
-                groupName: "a",
-                content: getBasicSection("content 2", { name: withName ? name2 : "" }),
-                keywords: ["order"],
-            },
-            {
-                name: name3,
-                groupName: "b",
-                content: getBasicSection("content 3", { name: withName ? name3 : "" }),
-                keywords: ["grape", "orange"],
-            },
-        ];
-    };
+    const getSnippetsDescription = (withName = false) =>
+        createTestSnippets({
+            snippets: [
+                {
+                    name: "gravy",
+                    groupName: "a",
+                    sectionContent: "content 1",
+                    keywords: ["jumper"],
+                },
+                {
+                    name: "bandage",
+                    groupName: "a",
+                    sectionContent: "content 2",
+                    keywords: ["order"],
+                },
+                {
+                    name: "banana",
+                    groupName: "b",
+                    sectionContent: "content 3",
+                    keywords: ["grape", "orange"],
+                },
+            ],
+            withName: withName,
+        });
 
     await setupHTMLBuilder("<div><p>Text</p></div>", {
         snippets: {
@@ -247,7 +226,7 @@ test("search snippet in add snippet dialog", async () => {
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
                 '<div name="B" data-oe-thumbnail="b.svg" data-oe-snippet-id="123" data-o-snippet-group="b"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: getSnippetsDescription().map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -255,7 +234,7 @@ test("search snippet in add snippet dialog", async () => {
     await click(".o-snippets-menu #snippet_groups .o_snippet_thumbnail .o_snippet_thumbnail_area");
     await waitForSnippetDialog();
     expect("aside .list-group .list-group-item").toHaveCount(2);
-    const snippetsDescriptionProcessed = snippetsDescription(true);
+    const snippetsDescriptionProcessed = getSnippetsDescription(true);
     expect(
         queryAll(".o_add_snippet_dialog .o_add_snippet_iframe:iframe .o_snippet_preview_wrap").map(
             (el) => el.innerHTML
@@ -299,44 +278,44 @@ test("search snippet in add snippet dialog", async () => {
 });
 
 test("search snippet by class", async () => {
-    const snippetsDescription = (withName = false) => [
-        {
-            name: "foo_bar",
-            groupName: "a",
-            content: getBasicSection("content 1", {
-                name: "foo_bar",
-                snippet: "s_foo_bar",
-                additionalClassOnRoot: "s_additional_class",
-            }),
-            keywords: [],
-        },
-        {
-            name: "foo",
-            groupName: "a",
-            content: getBasicSection(`<div class="s_class_on_child">content 2</div>`, {
-                name: "foo",
-                snippet: "s_foo",
-            }),
-            keywords: [],
-        },
-        {
-            name: "bar",
-            groupName: "a",
-            content: getBasicSection("content 3", {
-                name: "bar",
-                snippet: "s_bar",
-            }),
-            keywords: [],
-        },
-    ];
-    const snippetsDescriptionProcessed = snippetsDescription(true);
+    const getSnippetsDescription = (withName = false) =>
+        createTestSnippets({
+            snippets: [
+                {
+                    name: "foo_bar",
+                    groupName: "a",
+                    sectionContent: "content 1",
+                    snippet: "s_foo_bar",
+                    additionalClassOnRoot: "s_additional_class",
+                    keywords: [],
+                },
+                {
+                    name: "foo",
+                    groupName: "a",
+                    content: getBasicSection(`<div class="s_class_on_child">content 2</div>`, {
+                        name: withName ? "foo" : "",
+                        snippet: "s_foo",
+                    }),
+                    keywords: [],
+                },
+                {
+                    name: "bar",
+                    groupName: "a",
+                    sectionContent: "content 3",
+                    snippet: "s_bar",
+                    keywords: [],
+                },
+            ],
+            withName: withName,
+        });
+    const snippetsDescriptionProcessed = getSnippetsDescription(true);
 
     await setupHTMLBuilder("<div><p>Text</p></div>", {
         snippets: {
             snippet_groups: [
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: getSnippetsDescription().map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -366,23 +345,19 @@ test("search snippet by class", async () => {
 });
 
 test("add snippet dialog with imagePreview", async () => {
-    const snippetsDescription = (withName = false) => {
-        const name1 = "gravy";
-        const name2 = "banana";
-        return [
-            {
-                name: name1,
-                groupName: "a",
-                content: getBasicSection("content 1", { name: withName ? name1 : "" }),
-            },
-            {
-                name: name2,
-                groupName: "a",
-                content: getBasicSection("content 2", { name: withName ? name2 : "" }),
-                imagePreview: "banana.png",
-            },
-        ];
-    };
+    const getSnippetsDescription = (withName = false) =>
+        createTestSnippets({
+            snippets: [
+                { name: "gravy", groupName: "a", sectionContent: "content 1" },
+                {
+                    name: "banana",
+                    groupName: "a",
+                    sectionContent: "content 2",
+                    imagePreview: "banana.png",
+                },
+            ],
+            withName: withName,
+        });
 
     await setupHTMLBuilder("<div><p>Text</p></div>", {
         snippets: {
@@ -390,7 +365,7 @@ test("add snippet dialog with imagePreview", async () => {
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
                 '<div name="B" data-oe-thumbnail="b.svg" data-oe-snippet-id="123" data-o-snippet-group="b"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription().map((snippetDesc) =>
+            snippet_structure: getSnippetsDescription().map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -400,7 +375,7 @@ test("add snippet dialog with imagePreview", async () => {
         ".o_add_snippet_dialog .o_add_snippet_iframe:iframe .o_snippet_preview_wrap";
     await waitForSnippetDialog();
     expect(`${previewSnippetIframeSelector}`).toHaveCount(2);
-    const snippetsDescriptionProcessed = snippetsDescription(true);
+    const snippetsDescriptionProcessed = getSnippetsDescription(true);
     expect(`${previewSnippetIframeSelector}:first`).toHaveInnerHTML(
         snippetsDescriptionProcessed[0].content
     );
@@ -410,25 +385,18 @@ test("add snippet dialog with imagePreview", async () => {
 });
 
 test("insert snippet structure", async () => {
-    const snippetsDescription = ({ withName }) => {
-        const name = "Test";
-        return [
-            {
-                name: name,
-                groupName: "a",
-                content: getBasicSection("Yop", {
-                    name: withName ? name : "",
-                }),
-            },
-        ];
-    };
+    const getSnippetsDescription = ({ withName }) =>
+        createTestSnippets({
+            snippets: [{ name: "Test", groupName: "a", sectionContent: "Yop" }],
+            withName: withName,
+        });
 
     const { contentEl } = await setupHTMLBuilder("<section><p>Text</p></section>", {
         snippets: {
             snippet_groups: [
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription({
+            snippet_structure: getSnippetsDescription({
                 withName: false,
             }).map((snippetDesc) => getSnippetStructure(snippetDesc)),
         },
@@ -446,30 +414,23 @@ test("insert snippet structure", async () => {
     await waitForEndOfOperation();
 
     expect(contentEl).toHaveInnerHTML(
-        `<section><p>Text</p></section>${snippetsDescription({ withName: true })[0].content}`
+        `<section><p>Text</p></section>${getSnippetsDescription({ withName: true })[0].content}`
     );
 });
 
 test("Drag & drop snippet structure", async () => {
-    const snippetsDescription = ({ withName }) => {
-        const name = "Test";
-        return [
-            {
-                name: name,
-                groupName: "a",
-                content: getBasicSection("Yop", {
-                    name: withName ? name : "",
-                }),
-            },
-        ];
-    };
+    const getSnippetsDescription = ({ withName }) =>
+        createTestSnippets({
+            snippets: [{ name: "Test", groupName: "a", sectionContent: "Yop" }],
+            withName: withName,
+        });
 
     const { contentEl } = await setupHTMLBuilder("<section><p>Text</p></section>", {
         snippets: {
             snippet_groups: [
                 '<div name="A" data-oe-thumbnail="a.svg" data-oe-snippet-id="123" data-o-snippet-group="a"><section data-snippet="s_snippet_group"></section></div>',
             ],
-            snippet_structure: snippetsDescription({ withName: false }).map((snippetDesc) =>
+            snippet_structure: getSnippetsDescription({ withName: false }).map((snippetDesc) =>
                 getSnippetStructure(snippetDesc)
             ),
         },
@@ -498,7 +459,7 @@ test("Drag & drop snippet structure", async () => {
     await waitForEndOfOperation();
 
     expect(contentEl).toHaveInnerHTML(
-        `${snippetsDescription({ withName: true })[0].content}<section><p>Text</p></section>`
+        `${getSnippetsDescription({ withName: true })[0].content}<section><p>Text</p></section>`
     );
 });
 
