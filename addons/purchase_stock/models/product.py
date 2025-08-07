@@ -42,7 +42,7 @@ class ProductProduct(models.Model):
     monthly_demand = fields.Float(compute='_compute_monthly_demand')
     suggested_qty = fields.Integer(compute="_compute_suggested_quantity")
 
-    @api.depends("qty_available", "outgoing_qty", "incoming_qty", "monthly_demand")
+    @api.depends("qty_available", "virtual_available", "incoming_qty", "monthly_demand")
     @api.depends_context("suggest_based_on", "suggest_number_days", "suggest_percent", "warehouse_id")
     def _compute_suggested_quantity(self):
         ctx = self.env.context
@@ -51,14 +51,14 @@ class ProductProduct(models.Model):
                 product.suggested_qty = 0
                 continue
             elif ctx.get("suggest_based_on") == "actual_demand":
-                qty = ceil(product.outgoing_qty * ctx.get("suggest_percent", 0) / 100)
+                qty = - ceil(product.virtual_available * ctx.get("suggest_percent", 0) / 100)
             else:
                 monthly_ratio = ctx.get("suggest_number_days", 0) / (365.25 / 12)  # eg. 7 days / (365.25 days/yr / 12 mth/yr) = 0.23 months
                 qty = ceil(product.monthly_demand * monthly_ratio * ctx.get("suggest_percent", 0) / 100)
-            qty -= product.qty_available + max(product.incoming_qty, 0)
+                qty -= product.qty_available + max(product.incoming_qty, 0)
             product.suggested_qty = max(qty, 0)
 
-    @api.depends_context('suggest_number_days', 'warehouse_id')
+    @api.depends_context('suggest_number_days', 'suggest_based_on', 'warehouse_id')
     def _compute_quantities(self):
         return super()._compute_quantities()
 

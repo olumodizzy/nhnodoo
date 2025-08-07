@@ -132,7 +132,7 @@ registry.category("web_tour.tours").add("test_purchase_catalog_suggest_search", 
                 }
             },
         },
-        ...setSuggestParameters({ basedOn: "Actual Demand", wait: 1000 }), // Keeping factor 50%
+        ...setSuggestParameters({ basedOn: "Forcasted", wait: 1000 }), // Keeping factor 50%
         {
             content: "Check the expected total suggest price match expectations",
             trigger: "span[name='suggest_total']",
