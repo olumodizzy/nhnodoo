@@ -64,7 +64,7 @@ export class SelectTranslateDialog extends Component {
     </WebsiteDialog>
     `;
     static props = {
-        node: String,
+        node: Object,
         close: Function,
     };
     setup() {
