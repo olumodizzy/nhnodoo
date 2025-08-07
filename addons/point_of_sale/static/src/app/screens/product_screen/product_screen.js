@@ -380,12 +380,38 @@ export class ProductScreen extends Component {
     }
 
     async addProductToOrder(product) {
+<<<<<<< 16d5e42baab17a83e0bf71edc59913a7e4b0f3ef
         const line = await this.pos.addLineToCurrentOrder({ product_tmpl_id: product }, {});
         if (line?.product_id?.product_tmpl_id?.pos_optional_product_ids?.length) {
             this.dialog.add(OptionalProductPopup, {
                 productTemplate: product,
             });
         }
+||||||| b245cf7edafa3e3e272db9ae64d0afebdb5ede09
+        await this.pos.addLineToCurrentOrder({ product_tmpl_id: product }, {});
+    }
+
+    async onProductInfoClick(productTemplate) {
+        const info = await this.pos.getProductInfo(productTemplate, 1);
+        this.dialog.add(ProductInfoPopup, { info: info, productTemplate: productTemplate });
+=======
+        const options = {};
+        if (this.searchWord && product.isConfigurable()) {
+            const barcode = this.searchWord;
+            const searchedProduct = product.product_variant_ids.filter(
+                (p) => p.barcode && p.barcode.includes(barcode)
+            );
+            if (searchedProduct.length === 1) {
+                options["presetVariant"] = searchedProduct[0];
+            }
+        }
+        await this.pos.addLineToCurrentOrder({ product_tmpl_id: product }, options);
+    }
+
+    async onProductInfoClick(productTemplate) {
+        const info = await this.pos.getProductInfo(productTemplate, 1);
+        this.dialog.add(ProductInfoPopup, { info: info, productTemplate: productTemplate });
+>>>>>>> b702f12543d66f1cb4c5d6d639f072b518214ec2
     }
 }
 
