@@ -86,6 +86,7 @@ Master Data:
         'data/res_partner_data.xml',
         'data/res.currency.csv',
         'data/res.country.csv',
+        'data/l10n_ar_arca_activity_data.xml',
         'views/account_move_view.xml',
         'views/res_partner_view.xml',
         'views/res_company_view.xml',
@@ -101,6 +102,7 @@ Master Data:
         'views/report_invoice.xml',
         'views/res_config_settings_view.xml',
         'report/invoice_report_view.xml',
+        'views/l10n_ar_arca_activity_view.xml'
     ],
     'demo': [
         'demo/exento_demo.xml',
