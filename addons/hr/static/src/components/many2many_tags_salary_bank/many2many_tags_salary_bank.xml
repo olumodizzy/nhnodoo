@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="FieldMany2ManyTagsSalaryBankTagsList" t-inherit="web.TagsList" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o_tag_badge_text')]" position="replace">
+            <div class="o_tag_badge_text">
+                <t t-esc="tag.label"/>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-name="FieldMany2ManyTagsSalaryBank" t-inherit="web.Many2ManyTagsField" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o_field_many2many_selection')]" position="inside">
+            <!-- You can add a button or icon if needed -->
+        </xpath>
+    </t>
+</templates>

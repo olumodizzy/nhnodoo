@@ -186,10 +186,25 @@
                             <page name="personal_information" string="Personal" groups="hr.group_hr_user">
                                 <group>
                                     <group string="Private Contact">
-                                        <field name="private_email" placeholder="e.g. myprivateemail@example.com" string="Email"/>
-                                        <field name="private_phone" widget="phone" string="Phone"/>
-                                        <field name="bank_account_id" context="{'default_partner_id': work_contact_id}"
-                                               options="{'no_quick_create': True}" readonly="not id"/>
+                                            <field name="private_email" placeholder="e.g. myprivateemail@example.com" string="Email"/>
+                                            <field name="private_phone" widget="phone" string="Phone"/>
+                                        <label for="bank_account_id"/>
+                                        <div class="d-flex align-items-start">
+                                                <field name="bank_account_id"
+                                                    widget="many2many_tags_salary_bank"
+                                                    context="{'default_partner_id': work_contact_id}"
+                                                    options="{'color_field': 'color', 'allow_out_payment_field': 'allow_out_payment', 'no_quick_create': True, 'edit_tags': True}"
+                                                    readonly="not id"/>
+
+                                            <div class="d-flex ms-2" invisible="not bank_account_id">
+                                                <button name="action_open_allocation_wizard"
+                                                        type="object"
+                                                        string="Allocations"
+                                                        class="btn btn-secondary"
+                                                        icon="fa-bank"/>
+                                            </div>
+
+                                        </div>
                                     </group>
                                     <group string="Birth Information" name="hr_birth_group">
                                         <field name="legal_name"/>
