@@ -3494,6 +3494,13 @@ class AccountTax(models.Model):
             return ''
         return html2plaintext(self.description)
 
+    @api.model
+    def search_fetch(self, domain, field_names, offset=0, limit=None, order=None):
+        result = super().search_fetch(domain, field_names, offset, limit, order)
+        if self.env.context.get('hide_replaced_taxes'):
+            result -= result.original_tax_ids
+        return result
+
 
 class AccountTaxRepartitionLine(models.Model):
     _name = 'account.tax.repartition.line'
