@@ -983,11 +983,17 @@ class TestMrpWorkorderBackorder(TransactionCase):
         ])
         with Form(bo_1) as form_bo_1:
             form_bo_1.qty_producing = 2
+        op_3 = bo_1.workorder_ids.filtered(lambda wo: wo.state == 'cancel')
         op_4 = bo_1.workorder_ids.filtered(lambda wo: wo.state != 'cancel')
+        op_3.duration = 120
         op_4.button_start()
         op_4.button_finish()
         action = bo_1.button_mark_done()
-        self.assertRecordValues(op_4, [{'state': 'done', 'qty_remaining': 4.0}])
+        op_3._set_duration()
+        self.assertRecordValues(bo_1.workorder_ids, [
+            {'state': 'cancel', 'qty_remaining': 0.0},
+            {'state': 'done', 'qty_remaining': 4.0}
+        ])
         backorder_2 = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder_2.save().action_backorder()
         bo_2 = mo.procurement_group_id.mrp_production_ids - mo - bo_1
