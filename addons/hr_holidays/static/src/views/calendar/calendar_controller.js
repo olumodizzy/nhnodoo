@@ -109,3 +109,38 @@ export class TimeOffCalendarController extends CalendarController {
         });
     }
 }
+
+export class TimeOffReportCalendarController extends TimeOffCalendarController {
+    newTimeOffRequest() {
+        const context = {};
+        if (this.props.context.active_id && this.props.context.active_model === "hr.employee") {
+            context["default_employee_id"] = this.props.context.active_id;
+        } else if (this.employeeId) {
+            context["default_employee_id"] = this.employeeId;
+        }
+        if (this.model.meta.scale == "day") {
+            context["default_date_from"] = serializeDate(
+                this.model.data.range.start.set({ hours: 7 }),
+                "datetime"
+            );
+            context["default_date_to"] = serializeDate(
+                this.model.data.range.end.set({ hours: 19 }),
+                "datetime"
+            );
+        }
+
+        this.displayDialog(TimeOffFormViewDialog, {
+            resModel: "hr.leave",
+            title: _t("New Time Off"),
+            viewId: this.model.formViewId,
+            onRecordSaved: () => {
+                this.model.load();
+                this.env.timeOffBus.trigger("update_dashboard");
+            },
+            onRecordDeleted: (record) => {},
+            onLeaveCancelled: (record) => {},
+            size: "lg",
+            context: context,
+        });
+    }
+}
