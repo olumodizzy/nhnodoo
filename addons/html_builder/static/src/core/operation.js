@@ -134,7 +134,8 @@ export class Operation {
                     ev.clientY
                 )[1];
                 this.next(() => {
-                    trueTargetEl.click();
+                    // In some case of tour, the trueTargetEl is not found
+                    trueTargetEl?.click();
                 });
             };
             this.editableDocument.addEventListener("click", onClick);
