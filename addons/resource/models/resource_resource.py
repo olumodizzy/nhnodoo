@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from dateutil.relativedelta import relativedelta
+from datetime import datetime, timedelta, time
 from pytz import timezone
 
 from odoo import api, fields, models
@@ -223,3 +224,93 @@ class ResourceResource(models.Model):
         """
         self.ensure_one()
         return self._is_fully_flexible() or (self.calendar_id and self.calendar_id.flexible_hours)
+
+    ####################### Section Methods only for planning and project apps #######################
+
+    def _get_flexible_resources_default_work_intervals(self, start, end):
+        assert start.tzinfo and end.tzinfo
+        resource_work_intervals = {}
+
+        start_date = start.date()
+        end_date = end.date()
+        user_tz = start.tzinfo
+
+        for resource in self:
+            ranges = []
+            while start_date <= end_date:
+                start_datetime = user_tz.localize(datetime.combine(start_date, datetime.min.time()))
+                end_datetime = user_tz.localize(datetime.combine(start_date, datetime.max.time()))
+                ranges.append((start_datetime, end_datetime, self.env['resource.calendar.attendance']))
+                start_date += timedelta(days=1)
+
+            resource_work_intervals[resource.id] = Intervals(ranges)
+
+        return resource_work_intervals
+
+    def _get_flexible_resources_calendars_validity_within_period(self, start, end):
+        assert start.tzinfo and end.tzinfo
+        resource_default_work_intervals = self._get_flexible_resources_default_work_intervals(start, end)
+
+        calendars_within_period_per_resource = defaultdict(lambda: defaultdict(Intervals))  # keys are [resource id:integer][calendar:self.env['resource.calendar']]
+        for resource in self:
+            # resource_calendar_id is not null as we work with flexible employees (not fully flexible)
+            calendars_within_period_per_resource[resource.id][resource.calendar_id.id] = resource_default_work_intervals[resource.id]
+
+        return calendars_within_period_per_resource
+
+    def _format_leave(self, leave, user_tz, resource_hours_per_day, resource_id, resources_max_hours_per_day, ranges_to_remove):
+        leave_start_day = leave[0].date()
+        leave_end_day = leave[1].date()
+
+        while leave_start_day <= leave_end_day:
+            resource_hours_per_day[resource_id][leave_start_day] -= resources_max_hours_per_day.get(resource_id, 0.0)
+            range_start_datetime =  user_tz.localize(datetime.combine(leave_start_day, datetime.min.time()))
+            range_end_datetime =  user_tz.localize(datetime.combine(leave_start_day, datetime.max.time()))
+            ranges_to_remove.append((range_start_datetime, range_end_datetime, self.env['resource.calendar.attendance']))
+            leave_start_day += timedelta(days=1)
+
+    def _get_flexible_resource_valid_work_intervals(self, start, end):
+        # Method allowed only for flexible resources (not fully)
+        assert not any(not record._is_flexible() or record._is_fully_flexible() for record in self)
+        assert start.tzinfo and end.tzinfo
+
+        user_tz = start.tzinfo
+        calendar_resources = defaultdict(lambda: self.env['resource.resource'])
+        resource_work_intervals = defaultdict(Intervals)
+
+        resource_calendar_validity_intervals = self._get_flexible_resources_calendars_validity_within_period(start, end)
+        for resource in self:
+            # For each resource, retrieve its calendar and their validity intervals
+            for calendar in resource_calendar_validity_intervals[resource.id]:
+                calendar_resources[calendar] |= resource
+
+        for calendar, resources in calendar_resources.items():
+            # For each calendar used by the resources, retrieve the work intervals for every resources using it
+            for resource in resources:
+                # Make the conjunction between work intervals and calendar validity
+                resource_work_intervals[resource.id] |= resource_calendar_validity_intervals[resource.id][calendar]
+
+        leave_intervals = self.env['resource.calendar']._leave_intervals_batch(start, end, self, any_calendar=True)
+        resources_max_hours_per_day = {resource.id: resource.calendar_id.hours_per_day for resource in self}
+
+        resource_hours_per_day = defaultdict(lambda: defaultdict(float))
+
+        for resource in self:
+            for interval in resource_work_intervals.get(resource.id, Intervals)._items:
+                assert(interval[0].date() == interval[1].date()) # thanks to default periods structure
+                if interval[0].date() not in resource_hours_per_day[resource.id]: # custom timeoff can divide the day to > 1 intervals => should be counted 1 time
+                    resource_hours_per_day[resource.id][interval[0].date()] += resource.calendar_id.hours_per_day
+
+        for resource_id, leaves in leave_intervals.items():
+            if not resource_id:
+                continue
+
+            ranges_to_remove = []
+            for leave in leaves._items:
+                self._format_leave(leave, user_tz, resource_hours_per_day, resource_id, resources_max_hours_per_day, ranges_to_remove)
+
+            resource_work_intervals[resource_id] -= Intervals(ranges_to_remove)
+
+        return resource_work_intervals, resource_hours_per_day
+
+    ####################### End Section Methods only for planning and project apps ###################
