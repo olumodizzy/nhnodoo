@@ -20,9 +20,6 @@ class GenericBlockOptionPlugin extends Plugin {
                 exclude: ".o_mail_snippet_general .row > div *",
             }),
         ],
-        so_content_addition_selector: [
-            ".s_mail_blockquote, .s_mail_alert, .s_rating, .s_hr, .s_mail_text_highlight",
-        ],
     };
 }
 // TODO: as in master, the position of a background image does not work
