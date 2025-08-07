@@ -80,7 +80,7 @@ export class ProgressBarValueAction extends BuilderAction {
     static id = "progressBarValue";
     apply({ editingElement, value }) {
         value = parseInt(value);
-        value = clamp(value, 0, 100);
+        value = clamp(value, 0, 100) || 0;
         const progressBarEl = editingElement.querySelector(".progress-bar");
         const progressBarTextEl = editingElement.querySelector(".s_progress_bar_text");
         const progressMainEl = editingElement.querySelector(".progress");
