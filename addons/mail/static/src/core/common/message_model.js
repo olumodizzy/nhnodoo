@@ -526,7 +526,7 @@ export class Message extends Record {
             mentionedRoles,
         });
         const hadLink = this.hasLink; // to remove old previews if message no longer contains any link
-        const data = await rpc("/mail/message/update_content", {
+        const updateData = {
             attachment_ids: attachments
                 .concat(this.attachment_ids)
                 .map((attachment) => attachment.id),
@@ -534,11 +534,16 @@ export class Message extends Record {
                 .concat(this.attachment_ids)
                 .map((attachment) => attachment.ownership_token),
             body: await prettifyMessageContent(body, { validMentions }),
-            message_id: this.id,
             partner_ids: validMentions?.partners?.map((partner) => partner.id),
             role_ids: validMentions?.roles?.map((role) => role.id),
+        };
+        this.store.fillPartnersMentionToken(updateData);
+        const params = {
+            message_id: this.id,
+            update_data: updateData,
             ...this.thread.rpcParams,
-        });
+        };
+        const data = await rpc("/mail/message/update_content", params);
         this.store.insert(data);
         if ((hadLink || this.hasLink) && this.store.hasLinkPreviewFeature) {
             rpc("/mail/link_preview", { message_id: this.id }, { silent: true });
@@ -596,10 +601,12 @@ export class Message extends Record {
 
     async remove() {
         await rpc("/mail/message/update_content", {
-            attachment_ids: [],
-            attachment_tokens: [],
-            body: "",
             message_id: this.id,
+            update_data: {
+                attachment_ids: [],
+                attachment_tokens: [],
+                body: "",
+            },
             ...this.thread.rpcParams,
         });
         this.body = "";
