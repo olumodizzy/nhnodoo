@@ -25,6 +25,7 @@ import { CoreBuilderActionPlugin } from "@html_builder/core/core_builder_action_
 import { CarouselOptionTranslationPlugin } from "./plugins/carousel_option_translation_plugin";
 import { ThemeTab } from "./plugins/theme/theme_tab";
 import { BuilderContentEditablePlugin } from "@html_builder/core/builder_content_editable_plugin";
+import { _t } from "@web/core/l10n/translation";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -106,7 +107,13 @@ export class WebsiteBuilder extends Component {
                 type: editableEl.dataset["oeType"],
             };
         };
-        builderProps.getThemeTab = () => this.websiteService.isDesigner && ThemeTab;
+        builderProps.getThemeTab = () => {
+            const ThemeTabClass = this.websiteService.isDesigner && ThemeTab;
+            if (ThemeTabClass) {
+                ThemeTabClass.displayName = _t("Theme");
+            }
+            return ThemeTabClass;
+        };
         return builderProps;
     }
 }
