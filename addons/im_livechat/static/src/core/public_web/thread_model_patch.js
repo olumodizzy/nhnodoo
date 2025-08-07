@@ -51,7 +51,7 @@ patch(Thread.prototype, {
         ) {
             return super.displayName;
         }
-        if (!this.correspondent.persona.is_public && this.correspondent.persona.country) {
+        if (!this.correspondent.persona?.is_public && this.correspondent.persona?.country) {
             return `${this.correspondent.name} (${this.correspondent.persona.country.name})`;
         }
         if (this.country_id) {

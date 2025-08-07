@@ -98,7 +98,10 @@ export class ChannelMember extends Record {
     typingTimeoutId;
 
     get name() {
-        return this.channel_id.getPersonaName(this.persona);
+        if (this.guest_id) {
+            return this.guest_id.name;
+        }
+        return this.channel_id.getPersonaName(this.partner_id);
     }
 
     get avatarUrl() {
