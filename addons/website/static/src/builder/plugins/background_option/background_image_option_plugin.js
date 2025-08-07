@@ -49,7 +49,18 @@ export class BackgroundImageOptionPlugin extends Plugin {
         // It is important to delete ".o_modified_image_to_save" from the old
         // target as its image source will be deleted.
         oldEditingEl.classList.remove("o_modified_image_to_save");
+        const filterColorAction = this.dependencies.builderActions.getAction("selectFilterColor");
+        const editingElement = oldEditingEl.classList.contains("s_parallax_bg")
+            ? oldEditingEl.parentElement
+            : oldEditingEl;
+        const filter = filterColorAction.getValue({ editingElement });
         this.setImageBackground(oldEditingEl, "");
+        if (filter) {
+            filterColorAction.apply({
+                editingElement,
+                value: filter,
+            });
+        }
         // Apply the changes on the new editing element
         if (oldBgURL) {
             this.setImageBackground(newEditingEl, oldBgURL);
