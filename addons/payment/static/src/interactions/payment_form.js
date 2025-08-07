@@ -1,51 +1,40 @@
-import { Component } from '@odoo/owl';
 import { browser } from '@web/core/browser/browser';
 import { ConfirmationDialog } from '@web/core/confirmation_dialog/confirmation_dialog';
 import { _t } from '@web/core/l10n/translation';
 import { rpc, RPCError } from '@web/core/network/rpc';
+import {registry} from '@web/core/registry';
 import { renderToMarkup } from '@web/core/utils/render';
-import publicWidget from '@web/legacy/js/public/public_widget';
+import {Interaction} from '@web/public/interaction';
 
-publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
-    selector: '#o_payment_form',
-    events: Object.assign({}, publicWidget.Widget.prototype.events, {
-        'click [name="o_payment_radio"]': '_selectPaymentOption',
-        'click [name="o_payment_delete_token"]': '_fetchTokenData',
-        'click [name="o_payment_expand_button"]': '_hideExpandButton',
-        'click [name="o_payment_submit_button"]': '_submitForm',
-    }),
+export class PaymentForm extends Interaction {
+    static selector = '#o_payment_form';
+    dynamicContent = {
+        '[name="o_payment_radio"]': {'t-on-click': this.selectPaymentOption},
+        '[name="o_payment_delete_token"]': {'t-on-click': this.fetchTokenData},
+        '[name="o_payment_expand_button"]': {'t-on-click': this.hideExpandButton},
+        '[name="o_payment_submit_button"]': {'t-on-click': this.submitForm},
+    }
 
-    // #=== WIDGET LIFECYCLE ===#
-
-    /**
-     * @override
-     */
-    init() {
-        this._super(...arguments);
-        this.orm = this.bindService("orm");
-    },
-
-    /**
-     * @override
-     */
-    async start() {
-        // Synchronously initialize paymentContext before any await.
+    setup() {
         this.paymentContext = {};
         Object.assign(this.paymentContext, this.el.dataset);
+    }
 
-        await this._super(...arguments);
-
+    async willStart() {
         // Expand the payment form of the selected payment option if there is only one.
         const checkedRadio = document.querySelector('input[name="o_payment_radio"]:checked');
         if (checkedRadio) {
-            await this._expandInlineForm(checkedRadio);
+            await this.waitFor(this._expandInlineForm(checkedRadio));
             this._enableButton(false);
         } else {
             this._setPaymentFlow(); // Initialize the payment flow to let providers overwrite it.
         }
-
-        this.$('[data-bs-toggle="tooltip"]').tooltip();
-    },
+        const tooltips = [];
+        for (const el of this.el.querySelectorAll('[data-bs-toggle="tooltip"]')) {
+            tooltips.push(Tooltip.getOrCreateInstance(el));
+        }
+        // this.$('[data-bs-toggle="tooltip"]').tooltip();
+    }
 
     // #=== EVENT HANDLERS ===#
 
@@ -56,7 +45,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {Event} ev
      * @return {void}
      */
-    async _selectPaymentOption(ev) {
+    async selectPaymentOption(ev) {
         // Show the inputs in case they have been hidden.
         this._showInputs();
 
@@ -65,11 +54,11 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
 
         // Unfold and prepare the inline form of the selected payment option.
         const checkedRadio = ev.target;
-        await this._expandInlineForm(checkedRadio);
+        await this.waitFor(this._expandInlineForm(checkedRadio));
 
         // Re-enable the submit button after the inline form has been prepared.
         this._enableButton(false);
-    },
+    }
 
     /**
      * Fetch data relative to the documents linked to the token and delegate them to the token
@@ -79,27 +68,24 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {Event} ev
      * @return {void}
      */
-    _fetchTokenData(ev) {
+    async fetchTokenData(ev) {
         ev.preventDefault();
 
         const linkedRadio = document.getElementById(ev.currentTarget.dataset['linkedRadio']);
         const tokenId = this._getPaymentOptionId(linkedRadio);
-        this.orm.call(
-            'payment.token',
-            'get_linked_records_info',
-            [tokenId],
-        ).then(linkedRecordsInfo => {
+        try {
+            const linkedRecordsInfo = await this.services.orm.call(
+                'payment.token', 'get_linked_records_info', [tokenId]
+            )
             this._challengeTokenDeletion(tokenId, linkedRecordsInfo);
-        }).catch(error => {
+        } catch (error) {
             if (error instanceof RPCError) {
-                this._displayErrorDialog(
-                    _t("Cannot delete payment method"), error.data.message
-                );
+                this._displayErrorDialog(_t("Cannot delete payment method"), error.data.message);
             } else {
                 return Promise.reject(error);
             }
-        });
-    },
+        }
+    }
 
     /**
      * Hide the button to expand the payment methods section once it has been clicked.
@@ -108,9 +94,9 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {Event} ev
      * @return {void}
      */
-    _hideExpandButton(ev) {
+    hideExpandButton(ev) {
         ev.target.classList.add('d-none');
-    },
+    }
 
     /**
      * Update the payment context with the selected payment option and initiate its payment flow.
@@ -119,7 +105,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {Event} ev
      * @return {void}
      */
-    async _submitForm(ev) {
+    async submitForm(ev) {
         ev.stopPropagation();
         ev.preventDefault();
 
@@ -134,7 +120,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             checkedRadio
         );
         if (flow === 'token' && this.paymentContext['assignTokenRoute']) { // Assign token flow.
-            await this._assignToken(paymentOptionId);
+            await this.waitFor(this._assignToken(paymentOptionId));
         } else { // Both tokens and payment methods must process a payment operation.
             const providerCode = this.paymentContext.providerCode = this._getProviderCode(
                 checkedRadio
@@ -152,9 +138,11 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             this.paymentContext.tokenizationRequested = inlineForm?.querySelector(
                 '[name="o_payment_tokenize_checkbox"]'
             )?.checked ?? this.paymentContext['mode'] === 'validation';
-            await this._initiatePaymentFlow(providerCode, paymentOptionId, pmCode, flow);
+            await this.waitFor(
+                this._initiatePaymentFlow(providerCode, paymentOptionId, pmCode, flow)
+            );
         }
-    },
+    }
 
     // #=== DOM MANIPULATION ===#
 
@@ -166,11 +154,11 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @return {void}
      */
     _enableButton(unblockUI = true) {
-        Component.env.bus.trigger('enablePaymentButton');
+        this.env.bus.trigger('enablePaymentButton');
         if (unblockUI) {
-            this.call('ui', 'unblock');
+            this.env.bus.trigger('ui', 'unblock');
         }
-    },
+    }
 
     /**
      * Disable the submit button.
@@ -180,11 +168,11 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @return {void}
      */
     _disableButton(blockUI = false) {
-        Component.env.bus.trigger('disablePaymentButton');
+        this.env.bus.trigger('disablePaymentButton');
         if (blockUI) {
-            this.call('ui', 'block');
+            this.env.bus.trigger('ui', 'block');
         }
-    },
+    }
 
     /**
      * Show the tokenization checkbox, its label, and the submit button.
@@ -198,8 +186,8 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         tokenizeContainer?.classList.remove('d-none');
 
         // Show the submit button.
-        Component.env.bus.trigger('showPaymentButton');
-    },
+        this.env.bus.trigger('showPaymentButton');
+    }
 
     /**
      * Hide the tokenization checkbox, its label, and the submit button.
@@ -217,8 +205,8 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         tokenizeContainer?.classList.add('d-none');
 
         // Hide the submit button.
-        Component.env.bus.trigger('hidePaymentButton');
-    },
+        this.env.bus.trigger('hidePaymentButton');
+    }
 
     /**
      * Open the inline form of the selected payment option and collapse the others.
@@ -237,16 +225,16 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         const paymentOptionId = this._getPaymentOptionId(radio);
         const paymentMethodCode = this._getPaymentMethodCode(radio);
         const flow = this._getPaymentFlow(radio);
-        await this._prepareInlineForm(
+        await this.waitFor(this._prepareInlineForm(
             providerId, providerCode, paymentOptionId, paymentMethodCode, flow
-        );
+        ));
 
         // Display the prepared inline form if it is not empty.
         const inlineForm = this._getInlineForm(radio);
         if (inlineForm && inlineForm.children.length > 0) {
             inlineForm.classList.remove('d-none');
         }
-    },
+    }
 
     /**
      * Prepare the provider-specific inline form of the selected payment option.
@@ -262,7 +250,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {string} flow - The online payment flow of the selected payment option.
      * @return {void}
      */
-    async _prepareInlineForm(providerId, providerCode, paymentOptionId, paymentMethodCode, flow) {},
+    async _prepareInlineForm(providerId, providerCode, paymentOptionId, paymentMethodCode, flow) {}
 
     /**
      * Collapse all inline forms of the current widget.
@@ -274,7 +262,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         this.el.querySelectorAll('[name="o_payment_inline_form"]').forEach(inlineForm => {
             inlineForm.classList.add('d-none');
         });
-    },
+    }
 
     /**
      * Display an error dialog.
@@ -286,7 +274,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _displayErrorDialog(title, errorMessage = '') {
         this.call('dialog', 'add', ConfirmationDialog, { title: title, body: errorMessage || "" });
-    },
+    }
 
     /**
      * Display the token deletion confirmation dialog.
@@ -305,7 +293,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             confirm: () => this._archiveToken(tokenId),
             cancel: () => {},
         });
-    },
+    }
 
     // #=== PAYMENT FLOW ===#
 
@@ -327,7 +315,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             console.warn(`The value ${flow} is not a supported flow. Falling back to redirect.`);
             this.paymentContext.flow = 'redirect';
         }
-    },
+    }
 
     /**
      * Assign the selected token to a document through the `assignTokenRoute`.
@@ -337,20 +325,21 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @return {void}
      */
     async _assignToken(tokenId) {
-        rpc(this.paymentContext['assignTokenRoute'], {
-            'token_id': tokenId,
-            'access_token': this.paymentContext['accessToken'],
-        }).then(() => {
+        try {
+            await rpc(this.paymentContext['assignTokenRoute'], {
+                'token_id': tokenId,
+                'access_token': this.paymentContext['accessToken'],
+            });
             window.location = this.paymentContext['landingRoute'];
-        }).catch(error => {
+        } catch (error) {
             if (error instanceof RPCError) {
                 this._displayErrorDialog(_t("Cannot save payment method"), error.data.message);
                 this._enableButton(); // The button has been disabled before initiating the flow.
             } else {
                 return Promise.reject(error);
             }
-        });
-    },
+        }
+    }
 
     /**
      * Make an RPC to initiate the payment flow by creating a new transaction.
@@ -370,11 +359,11 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @return {void}
      */
     async _initiatePaymentFlow(providerCode, paymentOptionId, paymentMethodCode, flow) {
-        // Create a transaction and retrieve its processing values.
-        await rpc(
-            this.paymentContext['transactionRoute'],
-            this._prepareTransactionRouteParams(),
-        ).then(processingValues => {
+        try {
+            // Create a transaction and retrieve its processing values.
+            const processingValues = await rpc(
+                this.paymentContext['transactionRoute'], this._prepareTransactionRouteParams()
+            )
             if (processingValues.state === 'error') {
                 this._displayErrorDialog(
                     _t("Payment processing failed"), processingValues.state_message
@@ -395,14 +384,14 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
                     providerCode, paymentOptionId, paymentMethodCode, processingValues
                 );
             }
-        }).catch(error => {
+        } catch (error) {
             if (error instanceof RPCError) {
                 this._displayErrorDialog(_t("Payment processing failed"), error.data.message);
                 this._enableButton(); // The button has been disabled before initiating the flow.
             }
             return Promise.reject(error);
-        });
-    },
+        }
+    }
 
     /**
      * Prepare the params for the RPC to the transaction route.
@@ -434,7 +423,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             });
         }
         return transactionRouteParams;
-    },
+    }
 
     /**
      * Redirect the customer by submitting the redirect form included in the processing values.
@@ -457,7 +446,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         // Submit the form.
         document.body.appendChild(redirectForm);
         redirectForm.submit();
-    },
+    }
 
    /**
      * Process the provider-specific implementation of the direct payment flow.
@@ -469,7 +458,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {object} processingValues - The processing values of the transaction.
      * @return {void}
      */
-    _processDirectFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues) {},
+   _processDirectFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues) {}
 
     /**
      * Redirect the customer to the status route.
@@ -484,7 +473,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
     _processTokenFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues) {
         // The flow is already completed as payments by tokens are immediately processed.
         window.location = '/payment/status';
-    },
+    }
 
     /**
      * Archive the provided token.
@@ -493,12 +482,13 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      * @param {number} tokenId - The id of the token whose deletion was requested.
      * @return {void}
      */
-    _archiveToken(tokenId) {
-        rpc('/payment/archive_token', {
-            'token_id': tokenId,
-        }).then(() => {
+    async _archiveToken(tokenId) {
+        try {
+            await rpc('/payment/archive_token', {
+                'token_id': tokenId,
+            });
             browser.location.reload();
-        }).catch(error => {
+        } catch (error) {
             if (error instanceof RPCError) {
                 this._displayErrorDialog(
                     _t("Cannot delete payment method"), error.data.message
@@ -506,8 +496,8 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
             } else {
                 return Promise.reject(error);
             }
-        });
-    },
+        }
+    }
 
     // #=== GETTERS ===#
 
@@ -521,7 +511,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
     _getInlineForm(radio) {
         const inlineFormContainer = radio.closest('[name="o_payment_option"]');
         return inlineFormContainer?.querySelector('[name="o_payment_inline_form"]');
-    },
+    }
 
     /**
      * Determine and return the payment flow of the selected payment option.
@@ -544,7 +534,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
         } else {
             return 'direct';
         }
-    },
+    }
 
     /**
      * Determine and return the code of the selected payment method.
@@ -555,7 +545,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getPaymentMethodCode(radio) {
         return radio.dataset['paymentMethodCode'];
-    },
+    }
 
     /**
      * Determine and return the id of the selected payment option.
@@ -566,7 +556,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getPaymentOptionId(radio) {
         return Number(radio.dataset['paymentOptionId']);
-    },
+    }
 
     /**
      * Determine and return the type of the selected payment option.
@@ -577,7 +567,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getPaymentOptionType(radio) {
         return radio.dataset['paymentOptionType'];
-    },
+    }
 
     /**
      * Determine and return the id of the provider of the selected payment option.
@@ -588,7 +578,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getProviderId(radio) {
         return Number(radio.dataset['providerId']);
-    },
+    }
 
     /**
      * Determine and return the code of the provider of the selected payment option.
@@ -599,7 +589,7 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getProviderCode(radio) {
         return radio.dataset['providerCode'];
-    },
+    }
 
     /**
      * Determine and return the state of the provider of the selected payment option.
@@ -610,8 +600,10 @@ publicWidget.registry.PaymentForm = publicWidget.Widget.extend({
      */
     _getProviderState(radio) {
         return radio.dataset['providerState'];
-    },
+    }
 
-});
+}
 
-export default publicWidget.registry.PaymentForm;
+registry
+    .category('public.interactions')
+    .add('website_sale.payment_form', PaymentForm);

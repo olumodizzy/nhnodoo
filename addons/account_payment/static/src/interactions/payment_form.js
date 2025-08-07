@@ -1,6 +1,7 @@
-import PaymentForm from "@payment/js/payment_form";
+import {patch} from '@web/core/utils/patch';
+import {PaymentForm} from '@payment/interactions/payment_form';
 
-PaymentForm.include({
+patch(PaymentForm.prototype, {
     /**
      * Set whether we are paying an installment before submitting.
      *
@@ -35,7 +36,7 @@ PaymentForm.include({
      * @return {object} The transaction route params.
      */
         _prepareTransactionRouteParams() {
-            const transactionRouteParams =  this._super(...arguments);
+            const transactionRouteParams = super._prepareTransactionRouteParams(...arguments);
             transactionRouteParams.payment_reference = this.paymentContext.paymentReference;
             return transactionRouteParams;
         },

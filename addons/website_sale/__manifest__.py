@@ -100,7 +100,6 @@
 
             'website_sale/static/src/js/cart_service.js',
             'website_sale/static/src/js/payment_button.js',
-            'website_sale/static/src/js/payment_form.js',
             'website_sale/static/src/js/sale_variant_mixin.js',
             'website_sale/static/src/js/website_sale.js',
             'website_sale/static/src/xml/website_sale.xml',

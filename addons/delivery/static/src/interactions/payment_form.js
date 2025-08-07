@@ -1,15 +1,16 @@
 import { _t } from '@web/core/l10n/translation';
-import PaymentForm from '@payment/js/payment_form';
+import {patch} from '@web/core/utils/patch';
+import {PaymentForm} from '@payment/interactions/payment_form';
 
-PaymentForm.include({
+patch(PaymentForm.prototype, {
 
     /**
      * @override
      */
-    async start() {
-        this.submitButton = document.querySelector('[adapt-label-for-cod="True"]');
+    setup() {
+        this.submitButton = this.el.querySelector('[adapt-label-for-cod="True"]');
         this.submitButtonDefaultLabel = this.submitButton.textContent;
-        await this._super(...arguments);
+        super.setup(...arguments);
     },
 
 
@@ -27,7 +28,7 @@ PaymentForm.include({
          else {
              this.submitButton.textContent = this.submitButtonDefaultLabel;
          }
-         return await this._super(...arguments);
+         return await super._expandInlineForm(...arguments);
      }
 
 });
