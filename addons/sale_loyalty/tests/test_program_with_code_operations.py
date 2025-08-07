@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo.addons.sale_loyalty.tests.common import TestSaleCouponCommon
+from odoo import Command
 from odoo.exceptions import ValidationError
+
+from odoo.addons.sale_loyalty.tests.common import TestSaleCouponCommon
 
 
 class TestProgramWithCodeOperations(TestSaleCouponCommon):
@@ -331,3 +333,35 @@ class TestProgramWithCodeOperations(TestSaleCouponCommon):
         self._apply_promo_code(order, 'test')
         # But the above line should not add any reward
         self.assertEqual(len(order.order_line), 2, "You should get a discount line") # product + discount
+
+    def test_change_reward_on_confirmed_order(self):
+        program = self.code_promotion_program_with_discount
+        program.update({
+            'rule_ids': [Command.update(program.rule_ids.id, {
+                'reward_point_amount': 10,
+            })],
+            'reward_ids': [Command.create({
+                'discount': 50,
+                'discount_mode': 'percent',
+                'discount_applicability': 'order',
+                'required_points': 5,
+            })],
+        })
+        order = self.empty_order
+        order.update({
+            'order_line': [Command.create({'product_id': self.product_C.id})],
+        })
+        order.action_confirm()
+
+        [(coupon, (discount10, discount50))] = order._try_apply_code(program.rule_ids.code).items()
+        self.assertEqual(coupon.points, 10)
+
+        order._apply_program_reward(discount10, coupon)
+        reward_line = order.order_line.filtered('is_reward_line')
+        self.assertEqual(order.amount_total, 90, "10% discount should be applied")
+        self.assertEqual(coupon.points, 9, "10% discount reward should use 1 point")
+
+        order._apply_program_reward(discount50, coupon)
+        self.assertIn(reward_line, order.order_line, "Reward line should be re-used")
+        self.assertEqual(order.amount_total, 50, "50% discount should be applied")
+        self.assertEqual(coupon.points, 5, "50% discount reward should use 5 points")
