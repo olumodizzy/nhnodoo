@@ -9,7 +9,8 @@ class EventEvent(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        return [('event_ticket_ids', 'in', [ticket['id'] for ticket in data['event.event.ticket']])]
+        ticket_ids = self._get_useful_records(data, 'event.event.ticket', 'id')
+        return [('event_ticket_ids', 'in', ticket_ids)]
 
     @api.model
     def _load_pos_data_fields(self, config_id):

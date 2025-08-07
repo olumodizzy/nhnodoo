@@ -7,7 +7,7 @@ class AccountFiscalPosition(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        fp_ids = [preset['fiscal_position_id'] for preset in data['pos.preset']]
+        fp_ids = self._get_useful_records(data, 'pos.preset', 'fiscal_position_id')
         return [('id', 'in', data['pos.config'][0]['fiscal_position_ids'] + fp_ids)]
 
     @api.model

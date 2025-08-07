@@ -15,6 +15,17 @@ class PosLoadMixin(models.AbstractModel):
     def _load_pos_data_domain(self, data):
         return []
 
+    @api.model
+    def _get_useful_records(self, data, model, fields='id'):
+        if isinstance(fields, str):
+            fields_to_check = [fields]
+        else:
+            fields_to_check = fields
+        records = self.env[model].search_read(self.env[model]._load_pos_data_domain(data), fields_to_check, load=False)
+        if isinstance(fields, list):
+            return records
+        return [record[fields] for record in records if record[fields]]
+
     # If you need to adapt the data to be loaded in the PoS, you can
     # override this method in your model.
     def _load_pos_data(self, data):

@@ -9,7 +9,7 @@ class ProductPricelist(models.Model):
     @api.model
     def _load_pos_data_domain(self, data):
         config_id = self.env['pos.config'].browse(data['pos.config'][0]['id'])
-        pricelist_ids = [preset['pricelist_id'] for preset in data['pos.preset']]
+        pricelist_ids = self._get_useful_records(data, 'pos.preset', 'pricelist_id')
         return [('id', 'in', config_id._get_available_pricelists().ids + pricelist_ids)]
 
     @api.model
@@ -23,10 +23,11 @@ class ProductPricelistItem(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        product_tmpl_ids = [p['product_tmpl_id'] for p in data['product.product']]
-        product_ids = [p['id'] for p in data['product.product']]
-        product_categ = [c['id'] for c in data['product.category']]
-        pricelist_ids = [p['id'] for p in data['product.pricelist']]
+        product_product_list = self._get_useful_records(data, 'product.product', ['id', 'product_tmpl_id'])
+        product_categ = self._get_useful_records(data, 'product.category', 'id')
+        pricelist_ids = self._get_useful_records(data, 'product.pricelist', 'id')
+        product_tmpl_ids = [p['product_tmpl_id'] for p in product_product_list]
+        product_ids = [p['id'] for p in product_product_list]
         today = fields.Date.today()
         return [
             ('pricelist_id', 'in', pricelist_ids),

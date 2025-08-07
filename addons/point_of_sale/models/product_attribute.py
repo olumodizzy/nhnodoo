@@ -36,7 +36,7 @@ class ProductTemplateAttributeLine(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        loaded_product_tmpl_ids = list({p['id'] for p in data['product.template']})
+        loaded_product_tmpl_ids = self._get_useful_records(data, 'product.template', 'id')
         return [('product_tmpl_id', 'in', loaded_product_tmpl_ids)]
 
 
@@ -46,11 +46,12 @@ class ProductTemplateAttributeValue(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        ptav_ids = {ptav_id for p in data['product.product'] for ptav_id in p['product_template_variant_value_ids']}
-        ptav_ids.update({ptav_id for ptal in data['product.template.attribute.line'] for ptav_id in ptal['product_template_value_ids']})
+        ptav_ids = {ptav_id for p in self._get_useful_records(data, 'product.product', 'product_template_variant_value_ids') for ptav_id in p}
+        ptav_ids.update({ptav_id for ptal in self._get_useful_records(data, 'product.template.attribute.line', 'product_template_value_ids') for ptav_id in ptal})
+        product_attribute_ids = self._get_useful_records(data, 'product.attribute', 'id')
         return AND([
             [('ptav_active', '=', True)],
-            [('attribute_id', 'in', [attr['id'] for attr in data['product.attribute']])],
+            [('attribute_id', 'in', product_attribute_ids)],
             [('id', 'in', list(ptav_ids))]
         ])
 
@@ -64,8 +65,8 @@ class ProductTemplateAttributeExclusion(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        loaded_product_tmpl_ids = list({p['id'] for p in data['product.template']})
-        loaded_ptav_ids = list({ptav['id'] for ptav in data['product.template.attribute.value']})
+        loaded_product_tmpl_ids = self._get_useful_records(data, 'product.template', 'id')
+        loaded_ptav_ids = self._get_useful_records(data, 'product.template.attribute.value', 'id')
         return [('product_tmpl_id', 'in', loaded_product_tmpl_ids), ('product_template_attribute_value_id', 'in', loaded_ptav_ids)]
 
     @api.model
