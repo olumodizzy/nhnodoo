@@ -5239,6 +5239,15 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(unbuild_order.state, 'done')
         self.assertEqual(unbuild_order.product_qty, 1.23456)
 
+    def test_calcul_costs_while_running_work_order(self):
+        mo = self.env['mrp.production'].create({
+            'bom_id': self.bom_2.id,
+            'product_qty': 1,
+        })
+        mo.workorder_ids.button_start()
+        self.assertEqual(mo.workorder_ids._cal_cost(), 0)
+        mo.workorder_ids.button_finish()
+
 
 @tagged('-at_install', 'post_install')
 class TestTourMrpOrder(HttpCase):
