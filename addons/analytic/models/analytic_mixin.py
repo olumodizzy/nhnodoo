@@ -176,7 +176,28 @@ class AnalyticMixin(models.AbstractModel):
                     raise ValidationError(_("One or more lines require a 100% analytic distribution."))
 
     def _sanitize_values(self, vals, decimal_precision):
-        """ Normalize the float of the distribution """
+        """
+        Create analytic distribution from analytic_line_ids at import
+        and normalize the float of the distribution.
+        """
+        def get_analytic_accounts(analytic_line_vals):
+            return self.env['account.analytic.account'].browse([
+                analytic_line_vals[fname]
+                for fname in plan_fnames
+                if fname in analytic_line_vals
+            ])
+
+        if self.env.context.get('import_file') and vals.get('analytic_line_ids'):
+            line_balance = vals['balance']
+            analytic_dist = {}
+            plan_fnames = self.env['account.analytic.line']._get_plan_fnames()
+            for analytic_line in vals['analytic_line_ids']:
+                account_id = ",".join(str(account_id) for account_id in get_analytic_accounts(analytic_line[2]).ids)
+                analytic_line_amount = analytic_line[2]['amount']
+                analytic_dist[str(account_id)] = -analytic_line_amount / line_balance * 100
+            vals['analytic_distribution'] = analytic_dist
+            del vals['analytic_line_ids']
+
         if 'analytic_distribution' in vals:
             vals['analytic_distribution'] = vals.get('analytic_distribution') and {
                 account_id: float_round(distribution, decimal_precision) for account_id, distribution in vals['analytic_distribution'].items()}

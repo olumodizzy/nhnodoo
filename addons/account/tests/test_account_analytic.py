@@ -764,3 +764,71 @@ class TestAccountAnalyticAccount(AccountTestInvoicingCommon, AnalyticCommon):
             f"{self.analytic_account_1.id}": 30,
             f"{self.analytic_account_2.id}": 60,
         })
+
+    def test_import_move_with_analytic_distribution(self):
+        """ Ensure that, when importing a move with an analytic distribution:
+            - No analytic line is created, since the move is in draft
+            - The move is created with the correct analytic distributions in each line
+        """
+        journal_entry_vals = {
+            'move_type': 'entry',
+            'line_ids': [
+                Command.create({
+                    'name': 'debit',
+                    'account_id': self.company_data['default_account_revenue'].id,
+                    'debit': 2000.0,
+                    'credit': 0.0,
+                    'analytic_line_ids': [
+                        Command.create({
+                            'account_id': self.analytic_account_a.id,
+                            'amount': -2000,
+                            self.analytic_plan_1._column_name(): self.analytic_account_1.id,
+                            self.analytic_plan_2._column_name(): self.analytic_account_3.id,
+                        }),
+                        Command.create({
+                            'account_id': self.analytic_account_a.id,
+                            'amount': 1780,
+                            self.analytic_plan_1._column_name(): self.analytic_account_2.id,
+                            self.analytic_plan_2._column_name(): False,
+                        }),
+                        Command.create({
+                            'account_id': False,
+                            'amount': -2000,
+                            self.analytic_plan_1._column_name(): self.analytic_account_1.id,
+                            self.analytic_plan_2._column_name(): False,
+                        }),
+                    ]
+                }),
+                Command.create({
+                    'name': 'credit',
+                    'account_id': self.company_data['default_account_expense'].id,
+                    'debit': 0.0,
+                    'credit': 2000.0,
+                    'analytic_line_ids': [Command.create({
+                        'account_id': self.analytic_account_a.id,
+                        'amount': 2000.0,
+                        self.analytic_plan_1._column_name(): False,
+                        self.analytic_plan_2._column_name(): False,
+                    })]
+                }),
+            ],
+        }
+        # Simulate import by creating move in draft with 'import_file' in context
+        journal_entry = self.env['account.move'].with_context({'import_file': True}).create(journal_entry_vals)
+
+        # No analytic line should be created at this point
+        self.assertFalse(self.get_analytic_lines(journal_entry))
+
+        # Confirm that the analytic distribution was correctly set based on the analytic_line_ids values
+        self.assertRecordValues(journal_entry.line_ids[0], [{
+             'analytic_distribution': {
+                 f"{self.analytic_account_a.id},{self.analytic_account_1.id},{self.analytic_account_3.id}": 100.0,
+                 f"{self.analytic_account_a.id},{self.analytic_account_2.id}": -89.0,
+                 str(self.analytic_account_1.id): 100.0,
+             },
+        }])
+        self.assertRecordValues(journal_entry.line_ids[1], [{
+            'analytic_distribution': {
+                str(self.analytic_account_a.id): 100.0,
+            },
+        }])
