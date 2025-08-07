@@ -260,7 +260,7 @@ class TestUBLBE(TestUBLCommon, TestAccountMoveSendCommon):
         self.partner_2.write({
             'vat': None,
             'peppol_eas': '9938',
-            'peppol_endpoint': '00005000041',
+            'peppol_endpoint': '00005050',
             'country_id': self.env.ref('base.lu').id,
         })
         invoice_vals = {
