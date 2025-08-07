@@ -46,7 +46,7 @@ export class PrinterService extends Reactive {
         };
     }
     async print(component, props, options) {
-        if (!this.device && !options?.webPrintFallback) {
+        if (!this.device && !options?.webPrintFallback && !this.hardware_proxy) {
             console.log("No printer device available and webPrintFallback is not enabled");
             return;
         }
