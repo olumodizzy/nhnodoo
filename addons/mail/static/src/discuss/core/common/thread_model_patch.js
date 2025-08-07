@@ -58,10 +58,18 @@ patch(Thread, threadStaticPatch);
 const threadPatch = {
     setup() {
         super.setup();
-        this.channel_member_ids = fields.Many("discuss.channel.member", {
-            inverse: "channel_id",
+        this.channel = fields.One("discuss.channel", {
+            inverse: "thread",
+            compute() {
+                if (this.model === "discuss.channel") {
+                    return {
+                        id: this.id,
+                        channel_member_ids: this.channel_member_ids,
+                    };
+                }
+                return undefined;
+            },
             onDelete: (r) => r.delete(),
-            sort: (m1, m2) => m1.id - m2.id,
         });
         this.correspondent = fields.One("discuss.channel.member", {
             /** @this {import("models").Thread} */
@@ -135,7 +143,7 @@ const threadPatch = {
                 if (!this.hasSeenFeature) {
                     return;
                 }
-                return this.channel_member_ids.reduce((lastMessageSeenByAllId, member) => {
+                return this.channel.channel_member_ids.reduce((lastMessageSeenByAllId, member) => {
                     if (member.persona.notEq(this.store.self) && member.seen_message_id) {
                         return lastMessageSeenByAllId
                             ? Math.min(lastMessageSeenByAllId, member.seen_message_id.id)
@@ -177,7 +185,7 @@ const threadPatch = {
         this.onlineMembers = fields.Many("discuss.channel.member", {
             /** @this {import("models").Thread} */
             compute() {
-                return this.channel_member_ids
+                return this.channel.channel_member_ids
                     .filter((member) => this.store.onlineMemberStatuses.includes(member.im_status))
                     .sort((m1, m2) => this.store.sortMembers(m1, m2)); // FIXME: sort are prone to infinite loop (see test "Display livechat custom name in typing status")
             },
@@ -215,12 +223,12 @@ const threadPatch = {
     },
     /** @returns {import("models").ChannelMember[]} */
     _computeOfflineMembers() {
-        return this.channel_member_ids.filter(
+        return this.channel.channel_member_ids.filter(
             (member) => !this.store.onlineMemberStatuses.includes(member.im_status)
         );
     },
     get areAllMembersLoaded() {
-        return this.member_count === this.channel_member_ids.length;
+        return this.member_count === this.channel.channel_member_ids.length;
     },
     get avatarUrl() {
         if (this.channel_type === "channel" || this.channel_type === "group") {
@@ -255,7 +263,7 @@ const threadPatch = {
             // 2 members chat.
             return correspondents[0];
         }
-        if (correspondents.length === 0 && this.channel_member_ids.length === 1) {
+        if (correspondents.length === 0 && this.channel?.channel_member_ids.length === 1) {
             // Self-chat.
             return this.channel_member_ids[0];
         }
@@ -263,7 +271,9 @@ const threadPatch = {
     },
     /** @returns {import("models").ChannelMember[]} */
     get correspondents() {
-        return this.channel_member_ids.filter(({ persona }) => persona?.notEq(this.store.self));
+        return this.channel?.channel_member_ids.filter(({ persona }) =>
+            persona?.notEq(this.store.self)
+        );
     },
     get displayName() {
         if (this.supportsCustomChannelName && this.selfMember?.custom_channel_name) {
@@ -273,7 +283,9 @@ const threadPatch = {
             return this.correspondent.name;
         }
         if (this.channel_type === "group" && !this.name) {
-            return formatList(this.channel_member_ids.map((channelMember) => channelMember.name));
+            return formatList(
+                this.channel.channel_member_ids.map((channelMember) => channelMember.name)
+            );
         }
         if (this.model === "discuss.channel" && this.name) {
             return this.name;
@@ -286,7 +298,9 @@ const threadPatch = {
         }
         const previousState = this.fetchMembersState;
         this.fetchMembersState = "pending";
-        const known_member_ids = this.channel_member_ids.map((channelMember) => channelMember.id);
+        const known_member_ids = this.channel.channel_member_ids.map(
+            (channelMember) => channelMember.id
+        );
         let data;
         try {
             data = await rpc("/discuss/channel/members", {
@@ -396,7 +410,7 @@ const threadPatch = {
      * @returns {import("models").ChannelMember[]}
      */
     get membersThatCanSeen() {
-        return this.channel_member_ids;
+        return this.channel.channel_member_ids;
     },
     /** @override */
     get needactionCounter() {
@@ -454,7 +468,7 @@ const threadPatch = {
         return this.selfMember?.message_unread_counter_ui > 0;
     },
     get unknownMembersCount() {
-        return (this.member_count ?? 0) - this.channel_member_ids.length;
+        return (this.member_count ?? 0) - this.channel.channel_member_ids.length;
     },
 };
 patch(Thread.prototype, threadPatch);

@@ -19,7 +19,7 @@ export class DiscussChannelMember extends mailModels.DiscussChannelMember {
         const DiscussChannel = this.env["discuss.channel"];
 
         const member = this[0];
-        const [channel] = DiscussChannel.browse(member.channel_id);
+        const [channel] = DiscussChannel.browse(member.channel_id.thread);
         if (channel.channel_type === "livechat") {
             if (!fields) {
                 fields = [
