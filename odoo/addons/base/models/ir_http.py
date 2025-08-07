@@ -300,6 +300,12 @@ class IrHttp(models.AbstractModel):
 
     @classmethod
     def _pre_dispatch(cls, rule, args):
+        def assert_exists(records):
+            if missing := records - records.exists():
+                raise odoo.exceptions.MissingError(request.env._(
+                    "Requested records do not exist: %(records)s", records=str(missing),
+                ))
+
         ICP = request.env['ir.config_parameter'].with_user(SUPERUSER_ID)
 
         # Change the default database-wide 128MiB upload limit on the
@@ -338,12 +344,14 @@ class IrHttp(models.AbstractModel):
             try:
                 # explicitly crash now, instead of crashing later
                 args[key].check_access('read')
+                if request.env.su:  # `check_access` bypasses existence checks in sudo mode
+                    assert_exists(args[key])
             except (odoo.exceptions.AccessError, odoo.exceptions.MissingError) as e:
                 # custom behavior in case a record is not accessible / has been removed
                 if handle_error := rule.endpoint.routing.get('handle_params_access_error'):
                     if response := handle_error(e, **args):
                         werkzeug.exceptions.abort(response)
-                if isinstance(e, odoo.exceptions.MissingError):
+                if request.env.user.is_public or isinstance(e, odoo.exceptions.MissingError):
                     raise werkzeug.exceptions.NotFound() from e
                 raise
 
