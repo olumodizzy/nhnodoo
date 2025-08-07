@@ -296,13 +296,7 @@ export class PaymentScreen extends Component {
         this.currentOrder.selectPaymentline(line);
         this.numberBuffer.reset();
     }
-    selectNextOrder() {
-        if (this.currentOrder.originalSplittedOrder) {
-            this.pos.selectedOrderUuid = this.currentOrder.uiState.splittedOrderUuid;
-        } else {
-            this.pos.addNewOrder();
-        }
-    }
+
     paymentMethodImage(id) {
         if (this.paymentMethod.image) {
             return `/web/image/pos.payment.method/${id}/image`;

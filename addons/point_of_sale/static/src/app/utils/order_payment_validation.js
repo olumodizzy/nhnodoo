@@ -19,11 +19,18 @@ import { ask } from "./make_awaitable_dialog";
  */
 export default class OrderPaymentValidation {
     constructor({ pos, order, fastPaymentMethod = null }) {
-        this.pos = pos;
-        this.order = order;
+        this.setup({ pos, order, fastPaymentMethod });
+    }
 
-        if (fastPaymentMethod) {
-            this.order.addPaymentline(fastPaymentMethod);
+    setup(vals) {
+        this.pos = vals.pos;
+        this.order = vals.order;
+        this.payment_methods_from_config = this.pos.config.payment_method_ids
+            .slice()
+            .sort((a, b) => a.sequence - b.sequence);
+        // this.invoiceService = useService("account_move");
+        if (vals.fastPaymentMethod) {
+            this.order.addPaymentline(vals.fastPaymentMethod);
         }
     }
 
@@ -45,13 +52,6 @@ export default class OrderPaymentValidation {
     /**
      * This method can be overridden to perform checks before starting the order validation process.
      */
-    async askBeforeValidation() {
-        return true;
-    }
-
-    /**
-     * This method can be overridden to perform checks before starting the order validation process.
-     */
     async beforePostPushOrderResolve(order, order_server_ids) {
         return true;
     }
@@ -64,7 +64,7 @@ export default class OrderPaymentValidation {
     }
 
     async validateOrder(isForceValidate) {
-        if (!this.pos.isFastPaymentRunning && (await this.askBeforeValidation()) === false) {
+        if (!this.pos.isFastPaymentRunning && (await this.pos.askBeforeValidation()) === false) {
             return false;
         }
         this.pos.numberBuffer.capture();
@@ -123,15 +123,15 @@ export default class OrderPaymentValidation {
 
             // 2. Invoice.
             if (this.shouldDownloadInvoice() && this.order.isToInvoice()) {
-                if (this.order.raw.account_move) {
-                    await this.invoiceService.downloadPdf(this.order.raw.account_move);
-                } else {
-                    throw {
-                        code: 401,
-                        message: "Backend Invoice",
-                        data: { order: this.order },
-                    };
-                }
+                // if (this.order.raw.account_move) {
+                //     // await this.invoiceService.downloadPdf(this.order.raw.account_move);
+                // } else {
+                //     throw {
+                //         code: 401,
+                //         message: "Backend Invoice",
+                //         data: { order: this.order },
+                //     };
+                // }
             }
         } catch (error) {
             return this.handleValidationError(error);
@@ -200,13 +200,21 @@ export default class OrderPaymentValidation {
         }
     }
 
+    selectNextOrder() {
+        if (this.order.originalSplittedOrder) {
+            this.pos.selectedOrderUuid = this.order.uiState.splittedOrderUuid;
+        } else {
+            this.pos.addNewOrder();
+        }
+    }
+
     handleValidationError(error) {
         if (error instanceof ConnectionLostError) {
             this.pos.navigate(this.nextPage.page, this.nextPage.params);
             Promise.reject(error);
         } else if (error instanceof RPCError) {
             this.order.state = "draft";
-            handleRPCError(error, this.dialog);
+            handleRPCError(error, this.pos.dialog);
         } else {
             throw error;
         }
@@ -274,7 +282,7 @@ export default class OrderPaymentValidation {
             (this.order.isToInvoice() || this.order.getShippingDate()) &&
             !this.order.getPartner()
         ) {
-            const confirmed = await ask(this.dialog, {
+            const confirmed = await ask(this.pos.dialog, {
                 title: _t("Please select the Customer"),
                 body: _t(
                     "You need to select the customer before you can invoice or ship an order."
@@ -310,7 +318,7 @@ export default class OrderPaymentValidation {
             !this.pos.currency.isZero(this.order.getTotalWithTax()) &&
             this.order.payment_ids.length === 0
         ) {
-            this.notification.add(_t("Select a payment method to validate the order."));
+            this.pos.notification.add(_t("Select a payment method to validate the order."));
             return false;
         }
 

@@ -411,7 +411,7 @@ export class ProductScreen extends Component {
      */
     async fastValidate(paymentMethod) {
         this.pos.isFastPaymentRunning = true;
-
+        await this.pos.askBeforeValidation();
         if (
             this.currentOrder.nb_print === 0 &&
             this.pos.config.iface_print_auto &&

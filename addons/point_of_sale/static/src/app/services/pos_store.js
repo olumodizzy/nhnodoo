@@ -2589,6 +2589,13 @@ export class PosStore extends WithLazyGetterTrap {
             return false;
         }
     }
+
+    /**
+     * This method can be overridden to perform checks before starting the order validation process.
+     */
+    async askBeforeValidation() {
+        return true;
+    }
 }
 
 PosStore.prototype.electronic_payment_interfaces = {};
