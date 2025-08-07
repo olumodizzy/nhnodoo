@@ -13,10 +13,16 @@ export class TicketDetails extends Interaction {
             "t-on-websiteEvent.enableSubmit": () => this.buttonDisabled = false,
         },
         "button[data-increment-type='minus']": {
-            "t-on-click": (ev) => this.onClick(ev, -1),
+            "t-on-mouseenter": (ev) => this.onMouseDown(ev, -1),
+            "t-on-mousedown": (ev) => this.onMouseDown(ev, -1),
+            "t-on-mouseup": this.onMouseUp,
+            "t-on-mouseleave": this.onMouseUp,
         },
         "button[data-increment-type='plus']": {
-            "t-on-click": (ev) => this.onClick(ev, 1),
+            "t-on-mouseenter": (ev) => this.onMouseDown(ev, 1),
+            "t-on-mousedown": (ev) => this.onMouseDown(ev, 1),
+            "t-on-mouseup": this.onMouseUp,
+            "t-on-mouseleave": this.onMouseUp,
         },
         "input[id='spinnerInputNumber']": {
             "t-on-input": this.onInput, // use updateContent() to enable/disable submit button
@@ -43,6 +49,11 @@ export class TicketDetails extends Interaction {
         );
     }
 
+    setup() {
+        this.firstIncrementTimeout = 350;
+        this.incrementInterval = 75;
+    }
+
     /**
      * @param {InputEvent} ev
      */
@@ -62,23 +73,6 @@ export class TicketDetails extends Interaction {
     /**
      * @param {MouseEvent} ev
      */
-    onClick(ev, incrementValue) {
-        const inputComponent = this.el.querySelector(`input[name=${ev.currentTarget.dataset.inputName}]`);
-        const maximumBound = inputComponent.max || 99;
-        const inputValue = parseInt(inputComponent.value);
-        if (0 <= inputValue && inputValue <= maximumBound) {
-            inputComponent.value = Math.max(0, Math.min(inputValue + incrementValue, maximumBound));
-        } else {
-            inputComponent.value = inputValue < 0 ? 0 : maximumBound;
-        }
-
-        // Triggers an input event to update the “Register” button accessibility
-        inputComponent.dispatchEvent(new Event("input"))
-    }
-
-    /**
-     * @param {MouseEvent} ev
-     */
     async onSubmitClick(ev) {
         const formEl = ev.currentTarget.closest("form");
         this.buttonDisabled = true;
@@ -89,6 +83,44 @@ export class TicketDetails extends Interaction {
 
         const modalEl = new DOMParser().parseFromString(modal, "text/html").body.firstChild;
         this.insert(modalEl, document.body);
+    }
+
+    /**
+     * Spinner -/+ : increment ticket number while left mouse button is held
+     * 
+     * @param {MouseEvent} ev
+     */
+    onMouseDown(ev, incrementValue) {
+        if (ev.buttons === 1) {
+            const inputComponent = this.el.querySelector(`input[name=${ev.currentTarget.dataset.inputName}]`);
+            this._ticketSpinner(inputComponent, incrementValue);
+            this.spinnerTimeout = setTimeout(() => {
+                this.spinnerInterval = setInterval(this._ticketSpinner, this.incrementInterval, inputComponent, incrementValue);
+            }, this.firstIncrementTimeout);
+        }
+    }
+
+    /**
+     * @param {MouseEvent} ev
+     */
+    onMouseUp(ev) {
+        if (ev.button === 0) {
+            clearTimeout(this.spinnerTimeout);
+            clearInterval(this.spinnerInterval);
+        }
+    }
+
+    _ticketSpinner(inputComponent, incrementValue) {
+        const maximumBound = inputComponent.max || 99;
+        const inputValue = parseInt(inputComponent.value);
+        if (0 <= inputValue && inputValue <= maximumBound) {
+            inputComponent.value = Math.max(0, Math.min(inputValue + incrementValue, maximumBound));
+        } else {
+            inputComponent.value = inputValue < 0 ? 0 : maximumBound;
+        }
+
+        // Triggers an input event to update the “Register” button accessibility
+        inputComponent.dispatchEvent(new Event("input"))
     }
 }
 
