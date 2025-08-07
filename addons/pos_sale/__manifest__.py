@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-
 {
     'name': 'POS - Sales',
     'version': '1.1',
     'category': 'Sales/Point of Sale',
     'sequence': 6,
     'summary': 'Link module between Point of Sale and Sales',
-    'description': """
+    'description': '''
 
 This module adds a custom Sales Team for the Point of Sale. This enables you to view and manage your point of sale sales with more ease.
-""",
+''',
     'depends': ['point_of_sale', 'sale_management'],
     'data': [
         'data/pos_sale_data.xml',
@@ -34,7 +33,7 @@ This module adds a custom Sales Team for the Point of Sale. This enables you to 
             'pos_sale/static/tests/tours/**/*',
         ],
         'web.assets_unit_tests': [
-            'pos_sale/static/tests/unit/data/**/*'
+            'pos_sale/static/tests/unit/**/*',
         ],
     },
     'post_init_hook': '_pos_sale_post_init',
