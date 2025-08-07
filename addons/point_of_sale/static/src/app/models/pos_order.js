@@ -270,7 +270,7 @@ export class PosOrder extends Base {
     }
 
     getCashierName() {
-        return this.user_id?.name;
+        return this.user_id?.name.split(" ").pop();
     }
     canPay() {
         return this.lines.length;
