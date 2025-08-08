@@ -155,6 +155,11 @@ class MailActivityPlanTemplate(models.Model):
             responsible = self.responsible_id
         elif self.responsible_type == 'on_demand':
             responsible = on_demand_responsible
+            if not responsible and (user_field_name := self.env.context.get('server_action_activity_user_field_name')):
+                if (user := applied_on_record[user_field_name]):
+                    # if x2m field, assign to the first user found
+                    # (same behavior as Field.traverse_related)
+                    responsible = user[0]
             if not responsible:
                 error = _('No responsible specified for %(activity_type_name)s: %(activity_summary)s.',
                           activity_type_name=self.activity_type_id.name,

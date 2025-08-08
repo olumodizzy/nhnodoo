@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from datetime import timedelta
+
+from odoo import Command
 from odoo.addons.base.tests.test_ir_actions import TestServerActionsBase
 from odoo.addons.mail.tests.common import MailCommon
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
 
@@ -179,6 +182,142 @@ class TestServerActionsEmail(MailCommon, TestServerActionsBase):
                 'user_id': self.user_demo.id,  # the first user found
             }],
         )
+
+    def test_action_next_activity_formview(self):
+        with Form(self.env['ir.actions.server'], view='base.view_server_action_form') as f:
+            self.assertEqual(f.name, '')
+            f.model_id = self.res_partner_model
+            f.state = 'next_activity'
+            self.assertTrue(f._get_modifier('activity_plan_id', 'invisible'))
+            self.assertEqual(f.name, 'Create To-Do')
+            self.assertEqual(f.activity_type_id, self.env.ref('mail.mail_activity_data_todo'))
+            self.assertEqual(f.activity_summary, 'To-Do')
+            self.assertEqual(f.activity_date_deadline_range, 0)
+            self.assertEqual(f.activity_date_deadline_range_type, 'days')
+            self.assertEqual(f.activity_user_type, 'specific')
+            self.assertFalse(f.activity_user_id)
+            self.assertFalse(f.activity_note)
+            f.activity_summary = 'Send a wonderful email'
+            f.activity_note = 'Hello world'
+            f.activity_date_deadline_range = 3
+            f.activity_date_deadline_range_type = 'weeks'
+            f.activity_user_id = self.user_demo
+            f.activity_type_id = self.env.ref('mail.mail_activity_data_email')
+            self.assertEqual(f.activity_summary, 'Email', 'activity_summary should be changed to "Email"')
+            self.assertEqual(f.activity_note, 'Hello world')
+            self.assertEqual(f.activity_date_deadline_range, 3)
+            self.assertEqual(f.activity_date_deadline_range_type, 'weeks')
+            self.assertEqual(f.activity_type_id, self.env.ref('mail.mail_activity_data_email'))
+            self.assertEqual(f.activity_user_type, 'specific')
+            self.assertEqual(f.activity_user_id, self.user_demo)
+            f.activity_user_type = 'generic'
+            self.assertFalse(f.activity_user_id)
+            self.assertEqual(f.activity_user_field_name, 'user_id')
+            f.activity_type_id = self.env.ref('mail.mail_activity_data_call')
+            self.assertEqual(f.activity_type_id, self.env.ref('mail.mail_activity_data_call'))
+            self.assertEqual(f.activity_user_type, 'generic')
+            self.assertEqual(f.activity_user_field_name, 'user_id')
+            self.assertEqual(f.activity_summary, 'Call')
+            self.assertEqual(f.activity_note, 'Hello world')
+            self.assertEqual(f.activity_date_deadline_range, 3)
+            self.assertEqual(f.activity_date_deadline_range_type, 'weeks')
+
+    def test_action_next_activity_formview_with_plans(self):
+        activity_type_todo = self.env.ref('mail.mail_activity_data_todo')
+        admin_activity_plan = self.env['mail.activity.plan'].create({
+            'name': 'Test Onboarding Plan (responsible: admin)',
+            'res_model': 'res.partner',
+            'template_ids': [
+                Command.create({
+                    'activity_type_id': activity_type_todo.id,
+                    'responsible_id': self.user_admin.id,
+                    'responsible_type': 'other',
+                    'sequence': 10,
+                    'summary': 'Plan training',
+                }), Command.create({
+                    'activity_type_id': activity_type_todo.id,
+                    'responsible_id': self.user_admin.id,
+                    'responsible_type': 'other',
+                    'sequence': 20,
+                    'summary': 'Training',
+                }),
+            ]
+        })
+        on_demand_activity_plan = self.env['mail.activity.plan'].create({
+            'name': 'Test Onboarding Plan (responsible: on demand)',
+            'res_model': 'res.partner',
+            'template_ids': [
+                Command.create({
+                    'activity_type_id': activity_type_todo.id,
+                    'delay_count': 3,
+                    'delay_from': 'before_plan_date',
+                    'delay_unit': 'days',
+                    'responsible_id': self.user_admin.id,
+                    'responsible_type': 'other',
+                    'sequence': 10,
+                    'summary': 'Plan training',
+                }), Command.create({
+                    'activity_type_id': activity_type_todo.id,
+                    'delay_count': 2,
+                    'delay_from': 'after_plan_date',
+                    'delay_unit': 'weeks',
+                    'responsible_type': 'on_demand',
+                    'sequence': 20,
+                    'summary': 'Training',
+                }),
+            ]
+        })
+        self.test_partner.write({'user_id': self.user_employee.id})
+        with Form(self.env['ir.actions.server'], view='base.view_server_action_form') as f:
+            self.assertEqual(f.name, '')
+            f.model_id = self.res_partner_model
+            f.state = 'next_activity'
+            self.assertFalse(f._get_modifier('activity_plan_id', 'invisible'))
+            f.activity_user_id = self.user_admin
+            action = f.save()
+            self.assertRecordValues(action, [{'activity_plan_available_ids': (admin_activity_plan | on_demand_activity_plan).ids}])
+            f.activity_plan_id = admin_activity_plan
+            f.activity_date_deadline_range = 1
+            f.activity_date_deadline_range_type = 'days'
+            self.assertFalse(f._get_modifier('activity_type_id', 'invisible'))
+            self.assertTrue(f._get_modifier('activity_summary', 'invisible'))
+            self.assertTrue(f._get_modifier('activity_note', 'invisible'))
+            self.assertTrue(f._get_modifier('activity_user_type', 'invisible'))
+            self.assertTrue(f._get_modifier('activity_user_id', 'invisible'))
+            self.assertTrue(f._get_modifier('activity_user_field_name', 'invisible'))
+
+            f.activity_plan_id = on_demand_activity_plan
+            self.assertEqual(f.name, 'Plan activities: Test Onboarding Plan (responsible: on demand)')
+            self.assertEqual(f.activity_user_type, 'specific')
+            self.assertTrue(f._get_modifier('activity_user_field_name', 'invisible'))
+            f.activity_user_type = 'generic'
+            self.assertTrue(f._get_modifier('activity_user_id', 'invisible'))
+            f.activity_user_field_name = 'user_id'
+            action = f.save()
+
+        before_count = self.env['mail.activity'].search_count([])
+        now = self.env.cr._now
+        run_res = action.with_context(self.context).run()
+        self.assertFalse(run_res, 'ir_actions_server: create next activity action correctly finished should return False')
+        self.assertEqual(self.env['mail.activity'].search_count([]), before_count + 2)
+        activities = self.env['mail.activity'].search([
+            ('res_model', '=', 'res.partner'),
+            ('res_id', '=', self.test_partner.id),
+        ]).grouped('user_id')
+        self.assertRecordValues(activities[self.user_admin], [
+            {
+                'activity_type_id': activity_type_todo.id,
+                'summary': 'Plan training',
+                'date_deadline': (now + timedelta(days=-2)).date(),
+            }
+        ])
+        self.assertRecordValues(activities[self.user_employee], [
+            {
+                'activity_type_id': activity_type_todo.id,
+                'summary': 'Training',
+                'date_deadline': (now + timedelta(days=1, weeks=2)).date(),
+            }
+        ])
 
     @mute_logger('odoo.addons.mail.models.mail_mail', 'odoo.models.unlink')
     def test_action_send_mail_without_mail_thread(self):
