@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="website_sale_comparison.ProductComparisonBottomBar">
+        <div class="align-items-end bottom-0 d-flex end-0 justify-content-end o_not_editable p-0 position-absolute top-0 start-0 pe-none">
+            <div
+                t-if="state.isVisible"
+                class="o_comparison_bottom_bar sticky-bottom flex-shrink-0 w-100 bg-body shadow-lg pe-auto"
+                name="comparison_bottom_bar"
+            >
+                <div t-attf-class="d-flex align-items-center gap-3 py-3 #{state.isFullwidth ? 'container-fluid' : 'container'}">
+                    <!-- Content for comparison page -->
+                    <t t-if="isOnComparisonPage">
+                        <button
+                            t-on-click="goBack"
+                            class="btn btn-link ps-0 text-decoration-none"
+                            aria-label="Continue shopping"
+                        >
+                            <i class="oi oi-chevron-left me-1"/>
+                            Back
+                        </button>
+                        <button
+                            t-on-click="doneComparing"
+                            class="btn btn-light ms-auto"
+                            aria-label="Remove all products from comparison"
+                        >
+                            Remove all
+                        </button>
+                    </t>
+
+                    <!-- Content for other pages -->
+                    <t t-else="">
+                        <ul t-attf-class="list-unstyled d-none d-xl-flex flex-grow-1 flex-shrink-1 gap-3 overflow-hidden me-auto mb-0 #{state.isFullwidth ? 'o_wsale_comparison_bottom_bar_fullwidth' : ''}">
+                            <li t-foreach="state.products.values()" t-as="product" t-key="product.id" t-attf-class="flex-basis-25 overflow-hidden #{product_last ? '' : 'border-end pe-3'}">
+                                <div class="d-flex align-items-center gap-2">
+                                    <a t-att-href="product.website_url" t-att-title="product.display_name" class="d-flex gap-2 align-items-start text-truncate text-decoration-none">
+                                        <img
+                                            t-attf-src="/web/image/product.product/{{product.id}}/image_128"
+                                            class="o_product_image flex-shrink-0 rounded border"
+                                            alt="Product Image"
+                                        />
+
+                                        <!-- Product info -->
+                                        <div class="flex-grow-1 overflow-hidden">
+                                            <h6 class="mb-0 text-truncate small" t-out="product.display_name"/>
+                                            <div t-if="!product.prevent_zero_price_sale" class="text-body">
+                                                <span class="me-1 mb-0 h6 small text-nowrap" t-out="formatPrice(product.price, product.currency_id)"/>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    <button
+                                        t-on-click="() => this._removeProduct(product.id)"
+                                        class="btn btn-sm btn-light ms-auto rounded-circle p-2 lh-1"
+                                        aria-label="Remove product from comparison"
+                                    >
+                                        <i class="oi oi-close"/>
+                                    </button>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <!-- Actions section -->
+                        <div class="d-flex gap-2 justify-content-end flex-grow-1 flex-xl-grow-0 flex-shrink-0">
+                            <!-- Mobile: Show only count, products in offcanvas -->
+                            <button
+                                class="btn btn-light d-xl-none me-auto"
+                                data-bs-toggle="offcanvas"
+                                data-bs-target="#comparisonOffcanvas"
+                                aria-controls="comparisonOffcanvas"
+                                aria-label="Show products added to comparison"
+                            >
+                                <i class="oi oi-chevron-up"/>
+                            </button>
+                            <a
+                                t-att-href="productCount >= 2 ? comparisonUrl : '#'"
+                                t-att-class="{ 'disabled': productCount lt 2 }"
+                                class="btn btn-primary flex-grow-1 flex-md-grow-0"
+                                role="button"
+                                title="Compare products"
+                            >
+                                Compare
+                                <span t-if="productCount > 0" class="badge text-bg-primary ms-2" t-out="productCount"/>
+                            </a>
+                            <button
+                                t-on-click="clearAll"
+                                class="btn btn-light"
+                                aria-label="Remove all products from comparison"
+                            >
+                                Remove All
+                            </button>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Mobile Offcanvas for product list (only on non-comparison pages) -->
+                <t t-if="!isOnComparisonPage">
+                    <div
+                        class="offcanvas offcanvas-bottom h-auto"
+                        tabindex="-1" id="comparisonOffcanvas"
+                        aria-label="Products added to comparison"
+                    >
+                        <div class="offcanvas-body pt-0">
+                            <ul class="list-group list-group-flush">
+                                <li
+                                    t-foreach="state.products.values()"
+                                    t-as="product"
+                                    t-key="product.id"
+                                    class="list-group-item d-flex align-items-start justify-content-between gap-2 px-0 py-3"
+                                >
+                                    <a
+                                        t-att-href="product.website_url"
+                                        t-att-title="product.display_name"
+                                        class="d-flex flex-grow-1 gap-3 text-truncate text-decoration-none"
+                                    >
+                                        <img
+                                            t-attf-src="/web/image/product.product/{{product.id}}/image_256"
+                                            class="o_wsale_comparison_offcanvas_image flex-shrink-0 border rounded"
+                                            alt="Product Image"
+                                        />
+                                        <div class="flex-grow-1 text-truncate">
+                                            <h6 class="mb-0 text-truncate" t-out="product.display_name"/>
+                                            <div t-if="!product.prevent_zero_price_sale" class="text-body">
+                                                <span
+                                                    class="me-1 mb-0 h6 small text-nowrap"
+                                                    t-out="formatPrice(product.price, product.currency_id)"
+                                                />
+                                                <del
+                                                    t-if="product.strikethrough_price"
+                                                    class="mb-0 h6 small text-muted text-nowrap"
+                                                    t-out="formatPrice(product.strikethrough_price, product.currency_id)"
+                                                />
+                                            </div>
+                                        </div>
+                                    </a>
+                                    <button
+                                        t-on-click="() => this._removeProduct(product.id)"
+                                        class="btn btn-link me-n3"
+                                        aria-label="Remove product from comparison"
+                                    >
+                                        <i class="fa fa-trash-o"/>
+                                    </button>
+                                </li>
+                            </ul>
+
+                            <!-- Mobile action buttons -->
+                            <div class="d-flex gap-2 justify-content-end pt-3 border-top">
+                                <button
+                                    class="btn btn-light d-xl-none me-auto"
+                                    data-bs-dismiss="offcanvas"
+                                    aria-label="Close"
+                                >
+                                    <i class="oi oi-chevron-down"/>
+                                </button>
+                                <a
+                                    t-att-href="productCount >= 2 ? comparisonUrl : '#'"
+                                    t-att-class="{ 'disabled': productCount lt 2 }"
+                                    class="btn btn-primary flex-grow-1 flex-md-grow-0"
+                                    role="button"
+                                    title="Compare products"
+                                >
+                                    Compare
+                                    <span t-if="productCount > 0" class="badge text-bg-primary ms-2" t-out="productCount"/>
+                                </a>
+                                <button
+                                    t-on-click="clearAll"
+                                    class="btn btn-light"
+                                    title="Remove all products from comparison"
+                                >
+                                    Remove All
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

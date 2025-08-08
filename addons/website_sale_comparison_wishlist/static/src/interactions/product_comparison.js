@@ -19,7 +19,7 @@ patch(ProductComparison.prototype, {
      *
      * @param {Event} ev
      */
-    async addProductFromWishlist(ev) {
+    addProductFromWishlist(ev) {
         if (this._checkMaxComparisonProducts()) return;
 
         const el = ev.currentTarget;
@@ -32,8 +32,5 @@ patch(ProductComparison.prototype, {
         comparisonUtils.addComparisonProduct(productId);
         this.bus.dispatchEvent(new CustomEvent('comparison_products_changed', { bubbles: true }));
         this._updateDisabled(el, true);
-        await wSaleUtils.animateClone(
-            $('button[name="product_comparison_button"]'), $(el.closest('tr')), -50, 10
-        );
     },
 });
