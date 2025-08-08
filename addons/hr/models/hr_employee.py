@@ -1318,11 +1318,20 @@ class HrEmployee(models.Model):
                 domain=[('company_id', 'in', [False, self.company_id.id])])[self.resource_id.id]
             return calendar_intervals
         duration_data = Intervals()
+        version_prev = datetime.combine(valid_versions[0].date_start, time.min, employee_tz)
         for version in valid_versions:
             version_start = datetime.combine(version.date_start, time.min, employee_tz)
+            contract_start = datetime.combine(version.contract_date_start, time.min, employee_tz)
             version_end = datetime.combine(version.date_end or date.max, time.max, employee_tz)
             calendar = version.resource_calendar_id or version.company_id.resource_calendar_id
             version_intervals = calendar._work_intervals_batch(
+                                    max(date_from, contract_start),
+                                    min(date_to, version_end),
+                                    tz=employee_tz,
+                                    resources=self.resource_id,
+                                    compute_leaves=True)[self.resource_id.id]
+            if version_prev < version_start:
+                version_intervals = calendar._work_intervals_batch(
                                     max(date_from, version_start),
                                     min(date_to, version_end),
                                     tz=employee_tz,
