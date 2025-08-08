@@ -113,9 +113,7 @@ export class LinkPopover extends Component {
             imgSrc: "",
             type:
                 this.props.type ||
-                linkElement.className
-                    .match(/btn(-[a-z0-9_-]*)(primary|secondary|custom)/)
-                    ?.pop() ||
+                linkElement.className.match(/btn(-[a-z0-9_-]*)(primary|secondary|custom)/)?.pop() ||
                 "",
             linkTarget: linkElement.target === "_blank" ? "_blank" : "",
             directDownload: true,
@@ -130,9 +128,12 @@ export class LinkPopover extends Component {
             stripDomain: true,
         });
 
+        const getTargetedElements = () => [this.props.linkElement];
         this.customTextColorState = useState({
             selectedColor: computedStyle.color || DEFAULT_CUSTOM_TEXT_COLOR,
             defaultTab: "solid",
+            getTargetedElements,
+            mode: "color",
         });
         this.customTextResetPreviewColor = this.customTextColorState.selectedColor;
         this.customFillColorState = useState({
@@ -143,11 +144,15 @@ export class LinkPopover extends Component {
                 computedStyle.backgroundColor ||
                 DEFAULT_CUSTOM_FILL_COLOR,
             defaultTab: "solid",
+            getTargetedElements,
+            mode: "background-color",
         });
         this.customFillResetPreviewColor = this.customFillColorState.selectedColor;
         this.customBorderColorState = useState({
             selectedColor: computedStyle.borderColor || DEFAULT_CUSTOM_TEXT_COLOR,
             defaultTab: "solid",
+            getTargetedElements,
+            mode: "border-color",
         });
         this.customBorderResetPreviewColor = this.customBorderColorState.selectedColor;
 
@@ -522,8 +527,10 @@ export class LinkPopover extends Component {
 
     get classes() {
         let classes = [...this.props.linkElement.classList]
-            .filter((value) =>
-                !value.match(/^(btn.*|rounded-circle|flat|(text|bg)-(o-color-\d$|\d{3}$))$/))
+            .filter(
+                (value) =>
+                    !value.match(/^(btn.*|rounded-circle|flat|(text|bg)-(o-color-\d$|\d{3}$))$/)
+            )
             .join(" ");
 
         let stylePrefix = "";
