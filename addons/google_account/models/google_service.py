@@ -137,7 +137,7 @@ class GoogleService(models.AbstractModel):
             if method.upper() in ('GET', 'DELETE'):
                 res = requests.request(method.lower(), preuri + uri, params=params, timeout=timeout)
             elif method.upper() in ('POST', 'PATCH', 'PUT'):
-                res = requests.request(method.lower(), preuri + uri, data=params, headers=headers, timeout=timeout)
+                res = requests.request(method.lower(), preuri + uri, params={'conferenceDataVersion': 1}, data=params, headers=headers, timeout=timeout)
             else:
                 raise Exception(_('Method not supported [%s] not in [GET, POST, PUT, PATCH or DELETE]!', method))
             res.raise_for_status()
