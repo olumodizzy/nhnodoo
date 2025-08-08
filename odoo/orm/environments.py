@@ -8,9 +8,9 @@ import functools
 import logging
 import typing
 import warnings
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Mapping
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from pprint import pformat
 from weakref import WeakSet
 
@@ -70,8 +70,13 @@ class Environment(Mapping[str, "BaseModel"]):
             transaction = cr.transaction = Transaction(Registry(cr.dbname))
 
         # if env already exists, return it
-        for env in transaction.envs:
-            if env.cr is cr and env.uid == uid and env.su == su and env.context == context:
+        envs = transaction.envs
+        for env_index, env in enumerate(envs):
+            if env.uid == uid and env.su == su and env.context == context and env.cr is cr:
+                # move last for faster access next time
+                if env_index > 0:
+                    del envs[env_index]
+                    envs.appendleft(env)
                 return env
 
         # otherwise create environment, and add it in the set
@@ -80,7 +85,10 @@ class Environment(Mapping[str, "BaseModel"]):
         self.context = frozendict(context)
         self.transaction = transaction
 
-        transaction.envs.add(self)
+        envs.appendleft(self)
+        if len(envs) > 32:
+            # don't fill the system
+            self.transaction._dereference_envs()
         # the default transaction's environment is the first one with a valid uid
         if transaction.default_env is None and uid and isinstance(uid, int):
             transaction.default_env = self
@@ -546,9 +554,8 @@ class Transaction:
 
     def __init__(self, registry: Registry):
         self.registry = registry
-        # weak OrderedSet of environments
-        self.envs = WeakSet[Environment]()
-        self.envs.data = OrderedSet()  # type: ignore[attr-defined]
+        # all environments (by most recently used)
+        self.envs: deque[Environment] = deque()
         # default environment (for flushing)
         self.default_env: Environment | None = None
 
@@ -572,6 +579,13 @@ class Transaction:
 
         # temporary directories (managed in odoo.tools.file_open_temporary_directory)
         self.__file_open_tmp_paths = ()  # type: ignore # noqa: PLE0237
+
+    def _dereference_envs(self):
+        """ Deallocate environments to which nobody has a reference. """
+        env_set = WeakSet(self.envs)
+        self.envs.clear()
+        # here cpython frees environments because we have only weak references
+        self.envs.extend(dict.fromkeys(env_set))
 
     def flush(self) -> None:
         """ Flush pending computations and updates in the transaction. """
@@ -599,6 +613,7 @@ class Transaction:
             the registry on all its environments.  This operation is strongly
             recommended after reloading the registry.
         """
+        self._dereference_envs()
         self.registry = Registry(self.registry.db_name)
         for env in self.envs:
             reset_cached_properties(env)
@@ -612,9 +627,10 @@ class Transaction:
         because doing so drops the value to be written in database.
         """
         self.field_data.clear()
+        self._dereference_envs()
         # reset Field._get_cache()
         for env in self.envs:
-            with suppress(AttributeError):
+            if hasattr(env, '_field_cache_memo'):
                 del env._field_cache_memo
 
 
