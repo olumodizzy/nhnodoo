@@ -11,6 +11,7 @@ from odoo.addons.mail.controllers.thread import ThreadController
 from odoo.exceptions import AccessError
 from odoo.http import request, content_disposition
 from odoo.addons.mail.tools.discuss import add_guest_to_context, Store
+from odoo.tools.pdf import PdfFileReader, PdfFileWriter, to_pdf_stream
 
 logger = logging.getLogger(__name__)
 
@@ -99,3 +100,39 @@ class AttachmentController(ThreadController):
         ids_list = list(map(int, file_ids.split(',')))
         attachments = request.env['ir.attachment'].browse(ids_list)
         return self._make_zip(zip_name, attachments)
+
+    @http.route('/mail/attachment/first_page/<int:attachment_id>', methods=["GET"], type="http", auth="user", readonly=True)
+    def mail_attachment_pdf_first_page(self, attachment_id, access_token):
+        attachment = request.env['ir.attachment'].search([("id", "=", attachment_id)])
+        if not attachment or (not attachment.check("read") and not attachment._has_attachments_ownership([access_token])):
+            raise request.not_found()
+        if not attachment.mimetype.startswith('application/pdf'):
+            return
+        pdf_stream = to_pdf_stream(attachment)
+        if not pdf_stream:
+            return
+        pdf = PdfFileReader(pdf_stream)
+        first_page = pdf.getPage(0)
+        pdf_writer = PdfFileWriter()
+        pdf_writer.addPage(first_page)
+        stream = io.BytesIO()
+        pdf_writer.write(stream)
+
+        content = stream.getvalue()
+        headers = [
+            ('Content-Type', 'attachment/pdf'),
+            ('X-Content-Type-Options', 'nosniff'),
+            ('Content-Length', len(content)),
+        ]
+        if attachment.name:
+            headers.append(('Content-Disposition', content_disposition(attachment.name)))
+        return request.make_response(content, headers)
+
+    @http.route('/mail/attachment/<int:attachment_id>/update_thumbnail', type='jsonrpc', auth='public')
+    def mail_attachement_update_thumbnail(self, attachment_id, thumbnail, access_token):
+        attachment = request.env['ir.attachment'].search([("id", "=", attachment_id)])
+        if not attachment or (not attachment.check("read") and not attachment._has_attachments_ownership([access_token])):
+            raise request.not_found()
+        attachment.write({
+            "thumbnail": thumbnail,
+        })
