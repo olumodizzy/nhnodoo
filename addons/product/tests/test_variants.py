@@ -1426,6 +1426,8 @@ class TestVariantWrite(TransactionCase):
         # check the consistency of one2many field product_variant_ids w.r.t. active variants
         variant1 = template.product_variant_ids
         variant2 = self.env['product.product'].create({'product_tmpl_id': template.id})
+        variant2.combination_indices = 'test'  # satisfy _combination_unique constraint
+        variant2.flush_recordset()
         self.assertEqual(template.product_variant_ids, variant1 + variant2)
 
         variant2.active = False
