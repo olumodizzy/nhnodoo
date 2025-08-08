@@ -28,13 +28,10 @@ class TestMrpReplenish(TestMrpCommon):
         route = self.warehouse_1.manufacture_pull_id.route_id
         product = self.product_4
         product.route_ids = route
-        self.env.company.manufacturing_lead = 0
-        self.env['ir.config_parameter'].sudo().set_param('mrp.use_manufacturing_lead', True)
 
         with freeze_time("2023-01-01"):
             wizard = self._create_wizard(product, self.warehouse_1)
             self.assertEqual(fields.Datetime.from_string('2023-01-01 00:00:00'), wizard.date_planned)
-            self.env.company.manufacturing_lead = 3
             wizard2 = self._create_wizard(product, self.warehouse_1)
             self.assertEqual(fields.Datetime.from_string('2023-01-04 00:00:00'), wizard2.date_planned)
             route.rule_ids[0].delay = 2
@@ -99,7 +96,6 @@ class TestMrpReplenish(TestMrpCommon):
         product = self.product_4
         bom = product.bom_ids
         product.route_ids = route
-        self.env.company.manufacturing_lead = 0
         with freeze_time("2023-01-01"):
             wizard = self._create_wizard(product, self.warehouse_1)
             self.assertEqual(fields.Datetime.from_string('2023-01-01 00:00:00'), wizard.date_planned)
@@ -182,8 +178,8 @@ class TestMrpReplenish(TestMrpCommon):
         self.assertEqual(move_to_scrap.quantity, 10, "Scrapped component should return to qty 10")
         self.assertEqual(move_other.quantity, 10, "Other component should still be qty 10")
 
-    def test_global_visibility_days_affect_lead_time_manufacture_rule(self):
-        """ Ensure global visibility days will only be captured one time in an orderpoint's
+    def test_global_horizon_days_affect_lead_time_manufacture_rule(self):
+        """ Ensure global horizon days will only be captured one time in an orderpoint's
         lead_days/json_lead_days.
         """
         self.warehouse_1.manufacture_steps = 'pbm'
@@ -205,7 +201,7 @@ class TestMrpReplenish(TestMrpCommon):
                 'location_dest_id': self.customer_location.id,
             })],
         })
-        out_picking.with_context(global_visibility_days=365).action_assign()
+        out_picking.with_context(global_horizon_days=365).action_assign()
         r = orderpoint.action_stock_replenishment_info()
         repl_info = self.env[r['res_model']].browse(r['res_id'])
         lead_days_date = datetime.strptime(

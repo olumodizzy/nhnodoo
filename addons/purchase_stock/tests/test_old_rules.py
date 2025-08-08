@@ -230,7 +230,6 @@ class TestPurchaseOldRules(PurchaseTestCommon):
             and warehouse route's delay."""
 
         company = self.env.ref('base.main_company')
-        company.po_lead = 1.00
 
         warehouse = self.warehouse_3_steps
         # Set delay on push rule
