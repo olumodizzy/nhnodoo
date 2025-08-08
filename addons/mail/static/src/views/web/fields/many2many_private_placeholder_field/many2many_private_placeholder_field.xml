@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-name="mail.Many2ManyPrivatePlaceholderField">
+        <div class="d-flex align-items-center gap-1">
+            <t t-set="isPrivate" t-value="props.readonly and !props.record.data[props.name]?.records?.length"/>
+            <span t-if="isPrivate" class="text-muted">
+                <i class="fa fa-lock me-1"/> Private
+            </span>
+            <Many2ManyTagsField t-props="m2mProps"/>
+        </div>
+    </t>
+</templates>
