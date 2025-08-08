@@ -7,14 +7,8 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
     _description = "Sales Order Line"
 
-    is_optional = fields.Boolean(
-        string="Optional Line",
-        compute="_compute_optional",
-        readonly=False,
-        help="If checked, the lines below this section will become optional and quantity will be set to 0.",
-        store=True,
-        copy=True,
-    )
+    # Whether this section's lines are optional and in the portal.
+    is_optional = fields.Boolean(string="Optional Line", copy=True, default=False)
 
     @api.depends('product_id')
     def _compute_name(self):
@@ -49,26 +43,15 @@ class SaleOrderLine(models.Model):
         return self.filtered('is_optional')
 
     @api.depends('parent_id')
-    def _compute_optional(self):
-        for line in self:
-            if line.display_type == 'line_section':
-                continue
-            if line.display_type == 'line_subsection':
-                line.is_optional = line.parent_id.is_optional or line.is_optional
-
-            if not line.parent_id:
-                line.is_optional = False
-            else:
-                line.is_optional = line.parent_id.is_optional
-
-    @api.depends('parent_id')
     def _compute_product_uom_qty(self):
         super()._compute_product_uom_qty()
         for line in self:
-            if line.parent_id.is_optional:
+            if line.parent_id.is_optional or line.parent_id.parent_id.is_optional:
                 line.product_uom_qty = 0
 
     #=== TOOLING ===#
 
     def _can_be_edited_on_portal(self):
-        return self.order_id._can_be_edited_on_portal() and self.is_optional
+        return self.order_id._can_be_edited_on_portal() and (
+            self.parent_id.is_optional or self.parent_id.parent_id.is_optional
+        )

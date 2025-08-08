@@ -118,6 +118,9 @@ class SaleOrderTemplateLine(models.Model):
             'product_id': self.product_id.id,
             'product_uom_qty': self.product_uom_qty,
             'product_uom_id': self.product_uom_id.id,
+            'is_optional': self.is_optional,
+            'collapse_prices': self.collapse_prices,
+            'collapse_composition': self.collapse_composition,
             'sequence': self.sequence,
         }
         if self.name:
