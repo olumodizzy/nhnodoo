@@ -125,15 +125,19 @@ const threadPatch = {
     },
     onPinStateUpdated() {
         super.onPinStateUpdated();
-        if (this.is_pinned) {
+        if (this.selfMember?.is_pinned) {
             this.isLocallyPinned = false;
         }
         if (this.isLocallyPinned) {
-            this.store.env.services["bus_service"].addChannel(this.busChannel);
+            if (!this.busChannels.has(this.busChannel)) {
+                this.store.env.services["bus_service"].addChannel(this.busChannel);
+                this.busChannels.add(this.busChannel);
+            }
         } else {
             this.store.env.services["bus_service"].deleteChannel(this.busChannel);
+            this.busChannels.delete(this.busChannel);
         }
-        if (!this.is_pinned && !this.isLocallyPinned) {
+        if (!this.selfMember?.is_pinned && !this.isLocallyPinned) {
             this.sub_channel_ids.forEach((c) => (c.isLocallyPinned = false));
         }
     },
