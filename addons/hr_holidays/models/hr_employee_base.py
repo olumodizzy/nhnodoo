@@ -216,6 +216,8 @@ class HrEmployeeBase(models.AbstractModel):
                             # to give a warning if the total exceeds what will be accrued.
                             if allocation.date_from > leave.date_to.date() or (allocation.date_to and allocation.date_to < leave.date_from.date()):
                                 continue
+                            if 'allocation_refuse_check' in self.env.context and leave.create_date <= allocation.create_date and leave.date_from.date() > target_date:
+                                continue
                             interval_start = max(
                                 leave.date_from,
                                 datetime.combine(allocation.date_from, time.min)

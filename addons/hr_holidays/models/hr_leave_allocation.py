@@ -825,7 +825,7 @@ class HolidaysAllocation(models.Model):
         if any(allocation.state not in ['confirm', 'validate'] for allocation in self):
             raise UserError(_('Allocation request must be confirmed or validated in order to refuse it.'))
 
-        days_per_allocation = self.employee_id._get_consumed_leaves(self.holiday_status_id)[0]
+        days_per_allocation = self.employee_id.with_context(allocation_refuse_check=True)._get_consumed_leaves(self.holiday_status_id)[0]
 
         for allocation in self:
             days_taken = days_per_allocation[allocation.employee_id][allocation.holiday_status_id][allocation]['virtual_leaves_taken']
