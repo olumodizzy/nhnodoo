@@ -77,6 +77,7 @@
                             <!-- mass mailing -->
                             <field name="reply_to_force_new" invisible="1"/>
                             <field name="reply_to_mode" invisible="composition_mode != 'mass_mail'" widget="radio"/>
+                            <field name="use_exclusion_list" invisible="1"/>
                         </page>
                     </notebook>
                     <footer>
