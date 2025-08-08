@@ -1000,6 +1000,10 @@ class TestPartnerForm(TransactionCase):
             partner_form.name = 'Philip'
             self.assertEqual(partner_form.user_id, test_parent_partner.user_id)
 
+    def test_search_display_name(self):
+        domain = self.env['res.partner.category']._search_display_name(operator='ilike', value='')
+        self.assertIsInstance(domain, list)
+
 
 @tagged('res_partner')
 class TestPartnerRecursion(TransactionCase):
