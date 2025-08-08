@@ -18,6 +18,7 @@ import {
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
 import { registry } from "@web/core/registry";
 import { uniqueId } from "@web/core/utils/functions";
+import { renderToFragment, renderToMarkup } from "@web/core/utils/render";
 
 export function patchWithCleanupImg() {
     const defaultImg =
@@ -72,7 +73,7 @@ class BuilderContainer extends Component {
             </div>
         </div>`;
     static components = { Builder, LocalOverlayContainer };
-    static props = { content: String, Plugins: Array };
+    static props = { headerContent: String, content: String, Plugins: Array };
 
     setup() {
         this.state = useState({ isMobile: false, isEditing: false, showSidebar: true });
@@ -87,7 +88,22 @@ class BuilderContainer extends Component {
                 }
 
                 const el = this.iframeRef.el;
-                el.contentDocument.body.innerHTML = `<div id="wrapwrap"><div id="wrap" class="oe_structure oe_empty" data-oe-model="ir.ui.view" data-oe-id="539" data-oe-field="arch">${this.props.content}</div></div>`;
+                el.contentDocument.body.replaceChildren(
+                    renderToFragment(
+                        xml`
+                            <div id="wrapwrap">
+                                <t t-out="headerContent"/>
+                                <div id="wrap" class="oe_structure oe_empty" data-oe-model="ir.ui.view" data-oe-id="539" data-oe-field="arch">
+                                    <t t-out="content"/>
+                                </div>
+                            </div>
+                        `,
+                        {
+                            headerContent: renderToMarkup(this.props.headerContent),
+                            content: renderToMarkup(this.props.content),
+                        }
+                    )
+                );
                 resolve(el);
             });
         });
@@ -123,8 +139,8 @@ class IrUiView extends models.Model {
 }
 
 export async function setupHTMLBuilder(
-    content = "",
-    { snippetContent, dropzoneSelectors, styleContent } = {}
+    content = xml``,
+    { headerContent = xml``, snippetContent, dropzoneSelectors, styleContent } = {}
 ) {
     defineMailModels(); // fuck this shit
 
@@ -188,7 +204,9 @@ export async function setupHTMLBuilder(
             _resolve();
         },
     });
-    const comp = await mountWithCleanup(BuilderContainer, { props: { content, Plugins } });
+    const comp = await mountWithCleanup(BuilderContainer, {
+        props: { headerContent, content, Plugins },
+    });
     await comp.iframeLoaded;
     if (styleContent) {
         const iframeDocument = queryOne(":iframe");

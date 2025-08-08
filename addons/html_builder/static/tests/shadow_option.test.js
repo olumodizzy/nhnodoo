@@ -11,7 +11,7 @@ test("edit box-shadow with ShadowOption", async () => {
         template: xml`<ShadowOption/>`,
     });
     addBuilderPlugin(ShadowOptionPlugin);
-    await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
+    await setupHTMLBuilder(xml`<div class="test-options-target">b</div>`);
     await contains(":iframe .test-options-target").click();
     await waitFor(".hb-row");
     expect(queryAllTexts(".hb-row .hb-row-label")).toEqual(["Shadow"]);

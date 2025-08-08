@@ -5,6 +5,7 @@ import { contains, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { BuilderOptionsPlugin } from "@html_builder/core/builder_options_plugin";
 import { Operation } from "@html_builder/core/operation";
 import { setupHTMLBuilder } from "./helpers";
+import { xml } from "@odoo/owl";
 
 test.tags("desktop");
 test("click just after drop is redispatched in next operation", async () => {
@@ -31,7 +32,7 @@ test("click just after drop is redispatched in next operation", async () => {
             super.updateContainers(...args);
         },
     });
-    await setupHTMLBuilder("", {
+    await setupHTMLBuilder(xml``, {
         styleContent: /*css*/ `
             .o_loading_screen {
                 position: absolute;
