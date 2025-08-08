@@ -23,6 +23,11 @@
     'demo': [
         'data/event_crm_demo.xml',
     ],
+    'assets': {
+        'web.assets_tests': [
+            'event_crm/static/tests/tours/*.js',
+        ],
+    },
     'installable': True,
     'auto_install': True,
     'author': 'Odoo S.A.',
