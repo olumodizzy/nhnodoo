@@ -51,11 +51,15 @@
                             </div>
                         </setting>
                         <setting string="Domain"
-                                 help="Display this website for this web address"
-                                 title="Display this website when users visit this domain"
-                                 documentation="/applications/websites/website/configuration/domain_names.html#domain-name-website-map">
+                                help="Display this website for this web address"
+                                title="Display this website when users visit this domain"
+                                documentation="/applications/websites/website/configuration/domain_names.html#domain-name-website-map">
                             <field name="website_domain" placeholder="https://www.odoo.com"/>
                         </setting>
+                        <!-- <setting string="Homepage"
+                                title="Select the homepage of your website">
+                            <field name="website_homepage_url" required="website_id"/>
+                        </setting> -->
                         <setting string="Company" title="The company this website is linked to" groups="base.group_multi_company">
                             <field name="website_company_id" required="website_id"/>
                         </setting>
