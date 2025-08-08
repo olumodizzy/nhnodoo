@@ -33,6 +33,9 @@ export class ProductWishlist extends Interaction {
         const ptavs = JSON.parse(button.dataset.ptavIds || '[]');
         const showQuantity = Boolean(button.dataset.showQuantity);
 
+        const wishlistItems = document.querySelectorAll('.wishlist-item'); // ou un sélecteur plus précis si besoin
+        const wishlistCount = wishlistItems.length;
+
         const quantity = await this.waitFor(this.services['cart'].add({
             productTemplateId: productTemplateId,
             productId: productId,
@@ -46,6 +49,10 @@ export class ProductWishlist extends Interaction {
 
         if (quantity > 0 && !document.getElementById('b2b_wish').checked) {
             await this._removeProduct(button, '/shop/cart');
+        }
+
+        if (wishlistCount === 0) {
+            window.location.href = '/shop/cart';
         }
     }
 
@@ -64,10 +71,8 @@ export class ProductWishlist extends Interaction {
         article.style.display = 'none';
 
         wishlistUtils.removeWishlistProduct(productId);
-        if (!wishlistUtils.getWishlistProductIds().length) {
-            redirect(emptyRedirectUrl);
-        }
         wishlistUtils.updateWishlistNavBar();
+        wishlistUtils.updateWishlistView();
     }
 }
 
