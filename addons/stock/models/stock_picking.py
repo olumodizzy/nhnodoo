@@ -851,6 +851,9 @@ class Picking(models.Model):
 
         pickings = super().create(vals_list)
 
+        if 'default_group_id' in self.env.context:
+            pickings.filtered(lambda p: not p.group_id).group_id = self.env.context.get('default_group_id')
+
         for picking, scheduled_date in zip(pickings, scheduled_dates):
             if scheduled_date:
                 picking.with_context(mail_notrack=True).write({'scheduled_date': scheduled_date})
