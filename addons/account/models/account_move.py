@@ -5514,6 +5514,19 @@ class AccountMove(models.Model):
                 },
             ]
 
+        # We need to clean any invoices that were canceled/reset to draft before
+        # the CRON could run as this will generate errors when trying to send
+        # an invoice that is not posted
+        canceled_to_reset = self.env['account.move'].search(
+            ['&', ('sending_data', '!=', False), ('state', '!=', 'posted')],
+        )
+        _logger.info(
+            "Some invoices to be sent asynchronously are not in a posted state. "
+            "Resetting sending data for account.move ids : %s",
+            canceled_to_reset.ids
+        )
+        canceled_to_reset.write({'sending_data': False})
+
         limit = job_count + 1
         to_process = self.env['account.move'].search(
             [('sending_data', '!=', False)],
