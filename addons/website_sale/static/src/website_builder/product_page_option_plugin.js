@@ -33,6 +33,14 @@ class ProductPageOptionPlugin extends Plugin {
             ProductRemoveAllExtraImagesAction,
         },
         clean_for_save_handlers: ({ root: el }) => {
+            if (
+                el.getAttribute("placeholder") &&
+                el.hasAttribute("data-oe-zws-empty-inline") &&
+                /^[\s\u200b]*$/.test(el.textContent)
+            ) {
+                el.textContent = el.getAttribute("placeholder");
+            }
+
             const mainEl = el.querySelector(productPageSelector);
             if (!mainEl) {
                 return;
