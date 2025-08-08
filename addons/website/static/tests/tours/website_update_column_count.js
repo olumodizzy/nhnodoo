@@ -15,6 +15,12 @@ const changeFirstAndSecondColumnsMobileOrder = (snippetRowSelector, snippetName)
         trigger: `${snippetRowSelector} > div:nth-child(1)`,
         run: "click",
     }, {
+        content: `Scroll ${snippetName} into the view to show the overlay`,
+        trigger: `${snippetRowSelector} > div:nth-child(1)`,
+        run: ({ anchor }) => {
+            anchor.scrollIntoView(true);
+        }
+    },{
         content: "Change the orders of the 1st and 2nd columns",
         trigger: "body .o_overlay_options button[title='Move right']",
         run: "click",

@@ -76,6 +76,10 @@ export class BuilderOverlay {
         const iframeRect = this.iframe.getBoundingClientRect();
         const overlayContainerRect = this.overlayContainer.getBoundingClientRect();
         const targetRect = overlayTarget.getBoundingClientRect();
+        if (targetRect.bottom < 0 || targetRect.top > iframeRect.height) {
+            this.toggleOverlayVisibility(false);
+            return;
+        }
         Object.assign(this.overlayElement.style, {
             width: `${targetRect.width}px`,
             height: `${targetRect.height}px`,
