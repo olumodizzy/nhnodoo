@@ -262,9 +262,9 @@ class ResPartner(models.Model):
             "active",
             "avatar_128",
             "im_status",
-            "is_company",
             Store.One("main_user_id", ["share"]),
             "name",
+            "parent_id",
         ]
         if target.is_internal(self.env):
             res.append("email")

@@ -53,7 +53,6 @@ class TestBIR2307Generation(TestPhCommon):
             'city': "Manila",
             'country_id': cls.env.ref('base.ph').id,
             'zip': "+900–1-096",
-            'is_company': True,
         })
 
         cls.other_currency = cls.setup_other_currency('EUR', rates=[('2017-01-01', 2)])
@@ -124,7 +123,7 @@ class TestBIR2307Generation(TestPhCommon):
         for row in range(1, sheet.nrows):
             result.append(sheet.row_values(row))
         self.assertEqual(result, [
-            ['01/01/2025', '123456789', '001', '', 'Cuyegkeng', 'Jose', 'Mangahas', '250 Amorsolo Street, Manila, Philippines', '+900–1-096', '', 'WI010', 1000.0, 10.0, 100.0]
+            ['01/01/2025', '123456789', '001', 'Jose Mangahas Cuyegkeng', 'Cuyegkeng', 'Jose', 'Mangahas', '250 Amorsolo Street, Manila, Philippines', '+900–1-096', '', 'WI010', 1000.0, 10.0, 100.0]
         ])
 
     def test_03_atc_affected_by_vat(self):
@@ -150,7 +149,7 @@ class TestBIR2307Generation(TestPhCommon):
         for row in range(1, sheet.nrows):
             result.append(sheet.row_values(row))
         self.assertEqual(result, [
-            ['01/01/2025', '123456789', '001', '', 'Cuyegkeng', 'Jose', 'Mangahas', '250 Amorsolo Street, Manila, Philippines', '+900–1-096', '10% ATC', 'WI010', 1150.0, 10.0, 115.0]
+            ['01/01/2025', '123456789', '001', 'Jose Mangahas Cuyegkeng', 'Cuyegkeng', 'Jose', 'Mangahas', '250 Amorsolo Street, Manila, Philippines', '+900–1-096', '10% ATC', 'WI010', 1150.0, 10.0, 115.0]
         ])
 
     def test_04_multi_currency(self):
