@@ -9,9 +9,6 @@
             <xpath expr="//setting[@id='order_reference']" position="attributes">
                 <attribute name="groups"></attribute>
             </xpath>
-            <xpath expr="//field[@name='pos_sequence_id']" position="attributes">
-                <attribute name="readonly">0</attribute>
-            </xpath>
         </field>
     </record>
 
