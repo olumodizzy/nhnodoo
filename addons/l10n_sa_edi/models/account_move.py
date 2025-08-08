@@ -226,6 +226,14 @@ class AccountMove(models.Model):
         self.ensure_one()
         return self.is_invoice() and self.l10n_sa_confirmation_datetime and self.country_code == 'SA'
 
+    def _l10n_sa_not_legal(self):
+        # Accounts for both ZATCA phases
+        # Phase 1: no documents
+        # Phase 2: checks the state of documents
+        self.ensure_one()
+        result = super()._l10n_sa_not_legal()
+        return result and ((self.edi_document_ids and self.edi_state != 'sent') or not self.edi_document_ids)
+
     def _get_report_base_filename(self):
         """
             Generate the name of the invoice PDF file according to ZATCA business rules:
