@@ -1909,6 +1909,35 @@ class TestPacking(TestPackingCommon):
         # check that the package is now in the Customer location
         self.assertEqual(pack.location_id, delivery.location_dest_id)
 
+    def test_unpick_move_after_pack_undone(self):
+        self.warehouse.out_type_id.show_entire_packs = True
+        pack = self.env['stock.quant.package'].create({
+            'name': 'pack',
+        })
+        self.env['stock.quant']._update_available_quantity(self.productA, self.stock_location, 5, package_id=pack)
+
+        delivery = self.env['stock.picking'].create({
+            'picking_type_id': self.warehouse.out_type_id.id,
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+        })
+        self.env['stock.move'].create({
+            'name': self.productA.name,
+            'product_id': self.productA.id,
+            'product_uom_qty': 5,
+            'product_uom': self.productA.uom_id.id,
+            'picking_id': delivery.id,
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+        })
+        delivery.action_confirm()
+        delivery.package_level_ids.is_done = True
+        delivery.package_level_ids._set_is_done()
+        self.assertTrue(delivery.move_ids.picked)
+        delivery.package_level_ids.is_done = False
+        delivery.package_level_ids._set_is_done()
+        self.assertFalse(delivery.move_ids.picked)
+
 
 @odoo.tests.tagged('post_install', '-at_install')
 class TestPackagePropagation(TestPackingCommon):
