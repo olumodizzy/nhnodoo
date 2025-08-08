@@ -2,9 +2,10 @@ import { components } from "@odoo/o-spreadsheet";
 import { patch } from "@web/core/utils/patch";
 
 patch(components.FullScreenChart.prototype, {
-    get hasOdooMenu() {
+    get hasOdooLink() {
         return (
-            this.figureUI && this.env.model.getters.getChartOdooMenu(this.figureUI.id) !== undefined
+            this.figureUI &&
+            this.env.model.getters.getChartLinkedDataSource(this.figureUI.id) !== undefined
         );
     },
 });

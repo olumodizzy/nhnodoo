@@ -1,7 +1,7 @@
 import { patch } from "@web/core/utils/patch";
 import * as spreadsheet from "@odoo/o-spreadsheet";
 import { useService } from "@web/core/utils/hooks";
-import { navigateToOdooMenu } from "../odoo_chart/odoo_chart_helpers";
+import { navigateToOdooDatasourceFromChart } from "../odoo_chart/odoo_chart_helpers";
 
 patch(spreadsheet.components.FigureComponent.prototype, {
     setup() {
@@ -10,22 +10,23 @@ patch(spreadsheet.components.FigureComponent.prototype, {
         this.actionService = useService("action");
         this.notificationService = useService("notification");
     },
-    async navigateToOdooMenu(newWindow) {
-        const menu = this.env.model.getters.getChartOdooMenu(this.props.figureUI.id);
-        await navigateToOdooMenu(menu, this.actionService, this.notificationService, newWindow);
+    async navigateToOdooDataSource(newWindow) {
+        await navigateToOdooDatasourceFromChart(this.env, this.props.figureUI.id, newWindow);
     },
-    get hasOdooMenu() {
-        return this.env.model.getters.getChartOdooMenu(this.props.figureUI.id) !== undefined;
+    get hasOdooLink() {
+        return (
+            this.env.model.getters.getChartLinkedDataSource(this.props.figureUI.id) !== undefined
+        );
     },
     async onClick() {
         try {
             const definition = this.env.model.getters.getChartDefinition(this.props.figureUI.id);
             if (
                 this.env.isDashboard() &&
-                this.hasOdooMenu &&
+                this.hasOdooLink &&
                 (definition.type === "scorecard" || definition.type === "gauge")
             ) {
-                await this.navigateToOdooMenu();
+                await this.navigateToOdooDataSource();
             }
         } catch {
             // Throws if the figure isn't a chart

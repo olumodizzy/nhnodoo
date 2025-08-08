@@ -4,20 +4,20 @@ import { patch } from "@web/core/utils/patch";
 patch(components.ChartJsComponent.prototype, {
     createChart(chartData) {
         if (this.env.model.getters.isDashboard()) {
-            chartData = this.addOdooMenuPluginToChartData(chartData);
+            chartData = this.addOdooDataSourcePluginToChartData(chartData);
         }
         super.createChart(chartData);
     },
     updateChartJs(chartData) {
         if (this.env.model.getters.isDashboard()) {
-            chartData = this.addOdooMenuPluginToChartData(chartData);
+            chartData = this.addOdooDataSourcePluginToChartData(chartData);
         }
         super.updateChartJs(chartData);
     },
-    addOdooMenuPluginToChartData(chartData) {
-        chartData.options.plugins.chartOdooMenuPlugin = {
+    addOdooDataSourcePluginToChartData(chartData) {
+        chartData.options.plugins.chartOdooDataSourcePlugin = {
             env: this.env,
-            menu: this.env.model.getters.getChartOdooMenu(this.props.figureUI.id),
+            chartId: this.props.figureUI.id,
         };
         return chartData;
     },
