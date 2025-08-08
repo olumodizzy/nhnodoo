@@ -1,6 +1,7 @@
-import PaymentForm from '@payment/js/payment_form';
+import {patch} from '@web/core/utils/patch';
+import {PaymentForm} from '@payment/interactions/payment_form';
 
-PaymentForm.include({
+patch(PaymentForm.prototype, {
 
      /**
       * Create an event listener for the payment button located outside the payment form.
@@ -9,9 +10,9 @@ PaymentForm.include({
      async start() {
          const submitButtons = document.querySelectorAll('[name="o_payment_submit_button"]');
          submitButtons.forEach(  // Support the additional PayPal buttons acting as submit buttons.
-             submitButton => submitButton.addEventListener('click', ev => this._submitForm(ev))
+             submitButton => submitButton.addEventListener('click', ev => this.submitForm(ev))
          );
-         return await this._super(...arguments);
+         return await super.start(...arguments);
      }
 
 });

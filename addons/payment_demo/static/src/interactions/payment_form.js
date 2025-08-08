@@ -1,7 +1,8 @@
-import paymentForm from '@payment/js/payment_form';
+import {patch} from '@web/core/utils/patch';
+import {PaymentForm} from '@payment/interactions/payment_form';
 import paymentDemoMixin from '@payment_demo/js/payment_demo_mixin';
 
-paymentForm.include({
+patch(PaymentForm.prototype, {
 
     // #=== DOM MANIPULATION ===#
 
@@ -19,7 +20,7 @@ paymentForm.include({
      */
     async _prepareInlineForm(providerId, providerCode, paymentOptionId, paymentMethodCode, flow) {
         if (providerCode !== 'demo') {
-            this._super(...arguments);
+            super._prepareInlineForm(...arguments);
             return;
         } else if (flow === 'token') {
             return;
