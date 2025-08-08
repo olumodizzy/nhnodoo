@@ -673,6 +673,10 @@ export function useInputBuilderComponent({
 
     function commit(userInputValue) {
         if (defaultValue !== undefined) {
+            // If user input is whitespaces only, return original value
+            if (typeof userInputValue === "string" && userInputValue.match(/^\s+$/)) {
+                userInputValue = this.value;
+            }
             userInputValue ||= formatRawValue(defaultValue);
         }
         const rawValue = parseDisplayValue(userInputValue);

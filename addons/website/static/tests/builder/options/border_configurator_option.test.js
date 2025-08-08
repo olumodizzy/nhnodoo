@@ -32,8 +32,23 @@ test("empty border input is treated as 0", async () => {
     await setupWebsiteBuilder(`<section class="test-options-target">Bordered block</section>`);
     await contains(":iframe section").click();
     expect.verifySteps(["hasBorder"]);
-    await contains(".options-container [data-label=Border] input").edit(" "); // .clear() doesn't trigger a rerender.
+    await contains(".options-container [data-label=Border] input").edit(""); // .clear() doesn't trigger a rerender.
     expect.verifySteps(["hasBorder"]);
+});
+test("whitespace border input is ignored", async () => {
+    addOption({
+        selector: ".test-options-target",
+        template: xml`<BorderConfigurator label="'Border'"/>`,
+    });
+    await setupWebsiteBuilder(`<section class="test-options-target">Bordered block</section>`);
+    await contains(":iframe section").click();
+    // Set value as 10
+    await contains(".options-container [data-label='Round Corners'] input").edit("10");
+    expect(".options-container [data-label='Round Corners'] input").toHaveValue(10);
+
+    // Replacing value with a whitespace should show the previous value 10
+    await contains(".options-container [data-label='Round Corners'] input").edit(" ");
+    expect(".options-container [data-label='Round Corners'] input").toHaveValue(10);
 });
 test("hasBorder is true when multiple-value border starts by 0", async () => {
     addOption({
