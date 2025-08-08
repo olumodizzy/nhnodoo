@@ -412,22 +412,7 @@ export class ProductScreen extends Component {
     async fastValidate(paymentMethod) {
         this.pos.isFastPaymentRunning = true;
         await this.pos.askBeforeValidation();
-        if (
-            this.currentOrder.nb_print === 0 &&
-            this.pos.config.iface_print_auto &&
-            this.pos.config.iface_print_skip_screen
-        ) {
-            const nextPage = {
-                page: "FeedbackScreen",
-                params: {
-                    orderUuid: this.currentOrder.uuid,
-                    paymentMethodId: paymentMethod.id,
-                },
-            };
-            if (this.currentOrder.uuid === this.pos.selectedOrderUuid) {
-                this.pos.navigate(nextPage.page, nextPage.params);
-            }
-        } else {
+        if (!this.pos.checkAndSkipScreenWithPrint(paymentMethod.id)) {
             await this.pos.validateOrderFast(paymentMethod);
         }
     }

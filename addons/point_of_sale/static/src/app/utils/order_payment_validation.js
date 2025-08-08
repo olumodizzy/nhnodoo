@@ -67,6 +67,9 @@ export default class OrderPaymentValidation {
         if (!this.pos.isFastPaymentRunning && (await this.pos.askBeforeValidation()) === false) {
             return false;
         }
+        if (!this.pos.isFastPaymentRunning && this.pos.checkAndSkipScreenWithPrint()) {
+            return true;
+        }
         this.pos.numberBuffer.capture();
         if (!this.checkCashRoundingHasBeenWellApplied()) {
             return false;
@@ -163,8 +166,7 @@ export default class OrderPaymentValidation {
     async afterOrderValidation() {
         // Always show the next screen regardless of error since pos has to
         // continue working even offline.
-        let switchScreen = true;
-        let nextPage = this.nextPage;
+        const nextPage = this.nextPage;
 
         if (!this.pos.config.module_pos_restaurant) {
             this.pos.sendOrderInPreparation(this.order, { orderDone: true });
@@ -178,34 +180,10 @@ export default class OrderPaymentValidation {
             const invoiced_finalized = this.order.isToInvoice() ? this.order.finalized : true;
             if (invoiced_finalized) {
                 await this.pos.printReceipt({ order: this.order });
-
-                if (this.pos.config.iface_print_skip_screen) {
-                    this.pos.orderDone(this.order);
-                    switchScreen = this.order.uuid === this.pos.selectedOrderUuid;
-                    nextPage = {
-                        page: "FeedbackScreen",
-                        params: {
-                            orderUuid: this.order.uuid,
-                        },
-                    };
-                    if (switchScreen) {
-                        this.selectNextOrder();
-                    }
-                }
             }
         }
 
-        if (switchScreen) {
-            this.pos.navigate(nextPage.page, nextPage.params);
-        }
-    }
-
-    selectNextOrder() {
-        if (this.order.originalSplittedOrder) {
-            this.pos.selectedOrderUuid = this.order.uiState.splittedOrderUuid;
-        } else {
-            this.pos.addNewOrder();
-        }
+        this.pos.navigate(nextPage.page, nextPage.params);
     }
 
     handleValidationError(error) {

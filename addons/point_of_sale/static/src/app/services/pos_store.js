@@ -2571,6 +2571,7 @@ export class PosStore extends WithLazyGetterTrap {
             fastPaymentMethod: paymentMethod,
         });
         await validation.validateOrder(false);
+        this.isFastPaymentRunning = false;
     }
 
     async _askForCustomerIfRequired() {
@@ -2595,6 +2596,30 @@ export class PosStore extends WithLazyGetterTrap {
      */
     async askBeforeValidation() {
         return true;
+    }
+
+    checkAndSkipScreenWithPrint(paymentMethodId = null) {
+        const order = this.getOrder();
+        if (
+            order.nb_print === 0 &&
+            this.config.iface_print_auto &&
+            this.config.iface_print_skip_screen
+        ) {
+            this.isFastPaymentRunning = true;
+            const nextPage = {
+                page: "FeedbackScreen",
+                params: {
+                    orderUuid: order.uuid,
+                    paymentMethodId: paymentMethodId,
+                },
+            };
+            if (order.uuid === this.selectedOrderUuid) {
+                this.navigate(nextPage.page, nextPage.params);
+            }
+            return true;
+        } else {
+            return false;
+        }
     }
 }
 
