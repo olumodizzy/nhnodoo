@@ -174,7 +174,6 @@ class IotBoxOwlHomePage(http.Controller):
             'devices': grouped_devices,
             'server_status': odoo_server_url,
             'pairing_code': connection_manager.pairing_code,
-            'new_database_url': connection_manager.new_database_url,
             'pairing_code_expired': connection_manager.pairing_code_expired and not odoo_server_url,
             'six_terminal': six_terminal,
             'is_access_point_up': platform.system() == 'Linux' and wifi.is_access_point(),
@@ -245,15 +244,6 @@ class IotBoxOwlHomePage(http.Controller):
             'interfaces_logger_info': self._get_iot_handlers_logger(interfaces_list, 'interfaces'),
         })
 
-    @route.iot_route('/iot_drivers/load_iot_handlers', type="http", cors='*')
-    def load_iot_handlers(self):
-        helpers.download_iot_handlers(False)
-        helpers.odoo_restart(0)
-        return json.dumps({
-            'status': 'success',
-            'message': 'IoT Handlers loaded successfully',
-        })
-
     @route.iot_route('/iot_drivers/is_ngrok_enabled', type="http", linux_only=True)
     def is_ngrok_enabled(self):
         try:
@@ -313,7 +303,11 @@ class IotBoxOwlHomePage(http.Controller):
         return res_payload
 
     @route.iot_route(
-        '/iot_drivers/generate_password', type="jsonrpc", methods=["POST"], cors='*', linux_only=True
+        ['/iot_drivers/generate_password', '/hw_drivers/generate_password'],
+        type="jsonrpc",
+        methods=["POST"],
+        cors='*',
+        linux_only=True,
     )
     def generate_password(self):
         return {

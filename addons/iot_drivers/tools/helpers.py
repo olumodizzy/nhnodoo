@@ -4,9 +4,7 @@ import configparser
 import contextlib
 from enum import Enum
 from functools import cache, wraps
-from importlib import util
 import inspect
-import io
 import logging
 from pathlib import Path
 import platform
@@ -22,9 +20,7 @@ import time
 import zipfile
 from werkzeug.exceptions import Locked
 
-from odoo import http, release, service
-from odoo.tools.func import reset_cached_properties
-from odoo.tools.misc import file_path
+from odoo import release, service
 
 lock = Lock()
 _logger = logging.getLogger(__name__)
@@ -270,101 +266,6 @@ def get_version(detailed_version=False):
             version += f'#{get_commit_hash()}'
 
     return version
-
-
-def delete_iot_handlers():
-    """Delete all drivers, interfaces and libs if any.
-    This is needed to avoid conflicts with the newly downloaded drivers.
-    """
-    try:
-        iot_handlers = Path(file_path('iot_drivers/iot_handlers'))
-        filenames = [
-            f"odoo/addons/iot_drivers/iot_handlers/{file.relative_to(iot_handlers)}"
-            for file in iot_handlers.glob('**/*')
-            if file.is_file()
-        ]
-        unlink_file(*filenames)
-        _logger.info("Deleted old IoT handlers")
-    except OSError:
-        _logger.exception('Failed to delete old IoT handlers')
-
-
-@toggleable
-@require_db
-def download_iot_handlers(auto=True, server_url=None):
-    """Get the drivers from the configured Odoo server.
-    If drivers did not change on the server, download
-    will be skipped.
-
-    :param auto: If True, the download will depend on the parameter set in the database
-    :param server_url: The URL of the connected Odoo database (provided by decorator).
-    """
-    etag = get_conf('iot_handlers_etag')
-    try:
-        response = requests.post(
-            server_url + '/iot/get_handlers',
-            data={'identifier': get_identifier(), 'auto': auto},
-            timeout=8,
-            headers={'If-None-Match': etag} if etag else None,
-        )
-        response.raise_for_status()
-    except requests.exceptions.RequestException:
-        _logger.exception('Could not reach configured server to download IoT handlers')
-        return
-
-    data = response.content
-    if response.status_code == 304 or not data:
-        _logger.info('No new IoT handler to download')
-        return
-
-    try:
-        update_conf({'iot_handlers_etag': response.headers['ETag'].strip('"')})
-    except KeyError:
-        _logger.exception('No ETag in the response headers')
-
-    try:
-        zip_file = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
-        _logger.exception('Bad IoT handlers response received: not a zip file')
-        return
-
-    delete_iot_handlers()
-    path = path_file('odoo', 'addons', 'iot_drivers', 'iot_handlers')
-    with writable():
-        zip_file.extractall(path)
-
-
-def compute_iot_handlers_addon_name(handler_kind, handler_file_name):
-    return "odoo.addons.iot_drivers.iot_handlers.{handler_kind}.{handler_name}".\
-        format(handler_kind=handler_kind, handler_name=handler_file_name.removesuffix('.py'))
-
-
-def load_iot_handlers():
-    """
-    This method loads local files: 'odoo/addons/iot_drivers/iot_handlers/drivers' and
-    'odoo/addons/iot_drivers/iot_handlers/interfaces'
-    And execute these python drivers and interfaces
-    """
-    for directory in ['interfaces', 'drivers']:
-        path = file_path(f'iot_drivers/iot_handlers/{directory}')
-        filesList = list_file_by_os(path)
-        for file in filesList:
-            spec = util.spec_from_file_location(compute_iot_handlers_addon_name(directory, file), str(Path(path).joinpath(file)))
-            if spec:
-                module = util.module_from_spec(spec)
-                try:
-                    spec.loader.exec_module(module)
-                except Exception:
-                    _logger.exception('Unable to load handler file: %s', file)
-    reset_cached_properties(http.root)
-
-
-def list_file_by_os(file_list):
-    platform_os = platform.system()
-    if platform_os == 'Linux':
-        return [x.name for x in Path(file_list).glob('*[!W].*')]
-    elif platform_os == 'Windows':
-        return [x.name for x in Path(file_list).glob('*[!L].*')]
 
 
 def odoo_restart(delay=0):
