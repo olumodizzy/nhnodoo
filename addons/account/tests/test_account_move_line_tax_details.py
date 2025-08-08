@@ -587,7 +587,6 @@ class TestAccountTaxDetailsReport(AccountTestInvoicingCommon):
         self.assertFalse(tax_details)
 
     def test_round_globally_rounding(self):
-        self.env.company.tax_calculation_rounding_method = 'round_globally'
 
         tax_50 = self.env['account.tax'].create({
             'name': "tax_50",

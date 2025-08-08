@@ -8,7 +8,6 @@ class TestTaxesBaseLinesTaxDetails(TestTaxCommon):
         """ Make sure that the base line delta is dispatched evenly on base lines.
         Needed for BIS3 rule PEPPOL-EN16931-R120.
         """
-        self.env.company.tax_calculation_rounding_method = 'round_globally'
         tax_21 = self.percent_tax(21.0)
         document = self.populate_document(self.init_document(
             lines=[

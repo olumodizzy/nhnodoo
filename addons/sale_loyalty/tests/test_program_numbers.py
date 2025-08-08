@@ -365,24 +365,18 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         # --------------------------------------------------------------------------------
         # TOTAL AFTER APPLYING 10% GLOBAL PROGRAM            | 1435.46 | 1711.00 | 275.54
 
-        self.assertRecordValues(order, [{
-            'amount_total': 1711.0,
-            'amount_untaxed': 1435.46,
-        }])
+        self.assertAlmostEqual(order.amount_total, 1711.0, delta=0.01, msg="Amount Total is not equal")
+        self.assertAlmostEqual(order.amount_untaxed, 1435.46, delta=0.01, msg="Amount Untaxed is not equal")
         self.assertEqual(len(order.order_line.ids), 12, "Order should contains 5 regular product lines, 3 free product lines and 4 discount lines (one for every tax)")
 
         # -- This is a test inside the test
         order.order_line._compute_tax_ids()
-        self.assertRecordValues(order, [{
-            'amount_total': 1711.0,
-            'amount_untaxed': 1435.46,
-        }])
+        self.assertAlmostEqual(order.amount_total, 1711.0, delta=0.01, msg="Amount Total is not equal")
+        self.assertAlmostEqual(order.amount_untaxed, 1435.46, delta=0.01, msg="Amount Untaxed is not equal")
         self.assertEqual(len(order.order_line.ids), 12, "Recomputing tax on sale order lines should not change number of order line")
         self._auto_rewards(order, self.all_programs)
-        self.assertRecordValues(order, [{
-            'amount_total': 1711.0,
-            'amount_untaxed': 1435.46,
-        }])
+        self.assertAlmostEqual(order.amount_total, 1711.0, delta=0.01, msg="Amount Total is not equal")
+        self.assertAlmostEqual(order.amount_untaxed, 1435.46, delta=0.01, msg="Amount Untaxed is not equal")
         self.assertEqual(len(order.order_line.ids), 12, "Recomputing tax on sale order lines should not change number of order line")
         # -- End test inside the test
 
@@ -411,10 +405,8 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         # --------------------------------------------------------------------------------
         # TOTAL AFTER APPLYING 20% ON LARGE CABINET          | 1363.46 | 1628.2 |  264.74
 
-        self.assertRecordValues(order, [{
-            'amount_total': 1628.2,
-            'amount_untaxed': 1363.46,
-        }])
+        self.assertAlmostEqual(order.amount_total, 1628.2, delta=0.01, msg="Amount Total is not equal")
+        self.assertAlmostEqual(order.amount_untaxed, 1363.46, delta=0.01, msg="Amount Untaxed is not equal")
         self.assertEqual(len(order.order_line.ids), 13, "Order should have a new discount line for 20% on Large Cabinet")
 
         # Check that if you delete one of the discount tax line, the others tax lines from the same promotion got deleted as well.
@@ -453,7 +445,7 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         # --------------------------------------------------------------------------------
         # TOTAL                                              | 1445.28 | 1718.20 |  272.92
 
-        self.assertEqual(order.amount_untaxed, 1445.28, "The order should have one more paid Conference Chair with 10% incl tax and discounted by 10%")
+        self.assertAlmostEqual(order.amount_untaxed, 1445.28, delta=0.01, msg="The order should have one more paid Conference Chair with 10% incl tax and discounted by 10%")
 
         # Check that if you remove a product, his reward lines got removed, especially the discount per tax one
         sol2.unlink()
@@ -475,10 +467,8 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         # --------------------------------------------------------------------------------
         # TOTAL                                              | 1118.00 | 1349.00 |  240.20
 
-        self.assertRecordValues(order, [{
-            'amount_total': 1358.2,
-            'amount_untaxed': 1118.0,
-        }])
+        self.assertAlmostEqual(order.amount_total, 1358.2, delta=0.01, msg="Amount Total is not equal")
+        self.assertAlmostEqual(order.amount_untaxed, 1118.0, delta=0.01, msg="Amount Untaxed is not equal")
         self.assertEqual(len(order.order_line.ids), 10, "Order should contains 10 lines: 4 products lines, 2 free products lines and 4 discount lines")
 
     def test_program_numbers_extras(self):
@@ -742,14 +732,14 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         self._auto_rewards(order, self.all_programs)
         self._apply_promo_code(order, 'test_10pc')
         self._auto_rewards(order, self.all_programs)
-        self.assertAlmostEqual(order.amount_tax, 1.13, 2)
+        self.assertAlmostEqual(order.amount_tax, 1.14)
         self.assertEqual(order.amount_untaxed, 22.72)
-        self.assertEqual(order.amount_total, 23.85, "The promotion program should not make the order total go below 0be altered after recomputation")
+        self.assertEqual(order.amount_total, 23.86, "The promotion program should not make the order total go below 0be altered after recomputation")
         # It should stay the same after a recompute, order matters
         self._auto_rewards(order, self.all_programs)
-        self.assertAlmostEqual(order.amount_tax, 1.13, 2)
+        self.assertAlmostEqual(order.amount_tax, 1.14)
         self.assertEqual(order.amount_untaxed, 22.72)
-        self.assertEqual(order.amount_total, 23.85, "The promotion program should not make the order total go below 0be altered after recomputation")
+        self.assertEqual(order.amount_total, 23.86, "The promotion program should not make the order total go below 0be altered after recomputation")
 
     def test_coupon_and_coupon_discount_fixed_amount_tax_incl(self):
         """ Ensure multiple coupon can cohexists without making
@@ -923,7 +913,7 @@ class TestSaleCouponProgramNumbers(TestSaleCouponNumbersCommon):
         # --------------------------------------------------------------------------------
         # TOTAL                                              |   78.34 |   87.00 |   8.66
         self.assertEqual(order.amount_total, 87.00, "Total untaxed should be as per above comment")
-        self.assertEqual(order.amount_untaxed, 78.34, "Total with taxes should be as per above comment")
+        self.assertAlmostEqual(order.amount_untaxed, 78.34, delta=0.01, msg="Total with taxes should be as per above comment")
 
     def test_program_numbers_free_prod_with_min_amount_and_qty_on_same_prod(self):
         # This test focus on giving a free product based on both

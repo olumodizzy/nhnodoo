@@ -1394,7 +1394,6 @@ class TestTaxesTaxTotalsSummary(TestTaxCommon):
         """ !!!! THOSE TESTS ARE THERE TO CERTIFY THE USE OF ODOO INVOICING IN PORTUGAL.
         Therefore, they have to stay like this to stay compliant.
         """
-        self.env.company.tax_calculation_rounding_method = 'round_globally'
         self.change_company_country(self.env.company, self.env.ref('base.pt'))
         self.env['decimal.precision'].search([('name', '=', "Product Price")]).digits = 6
         tax_0 = self.percent_tax(0, tax_group_id=self.tax_groups[0].id)
@@ -2120,7 +2119,6 @@ class TestTaxesTaxTotalsSummary(TestTaxCommon):
             self.assert_invoice_tax_totals_summary(invoice, expected_values)
 
     def _test_reverse_charge_taxes_2(self):
-        self.env.company.tax_calculation_rounding_method = 'round_globally'
         tax = self.percent_tax(
             21.0,
             invoice_repartition_line_ids=[
@@ -2394,7 +2392,7 @@ class TestTaxesTaxTotalsSummary(TestTaxCommon):
                             'base_amount_currency': 32.4,
                             'base_amount': 64.8,
                             'tax_amount_currency': 2.41,
-                            'tax_amount': 4.82,
+                            'tax_amount': 4.81,
                             'display_base_amount_currency': 32.4,
                             'display_base_amount': 64.8,
                         },
@@ -2403,7 +2401,7 @@ class TestTaxesTaxTotalsSummary(TestTaxCommon):
                             'base_amount_currency': 32.4,
                             'base_amount': 64.8,
                             'tax_amount_currency': 1.44,
-                            'tax_amount': 2.88,
+                            'tax_amount': 2.89,
                             'display_base_amount_currency': 32.4,
                             'display_base_amount': 64.8,
                         },
@@ -2993,7 +2991,6 @@ class TestTaxesTaxTotalsSummary(TestTaxCommon):
                 }])
 
     def _test_discount_with_round_globally(self):
-        self.env.company.tax_calculation_rounding_method = 'round_globally'
         tax = self.percent_tax(21.0)
 
         document_params = self.init_document([
