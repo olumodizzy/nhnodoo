@@ -7,27 +7,37 @@
         <button name="sale_product_configurator_cancel_button" position="attributes">
             <attribute name="t-if">!showShopButtons()</attribute>
         </button>
-        <button name="sale_product_configurator_confirm_button" position="after">
-            <button
-                name="website_sale_product_configurator_continue_button"
-                class="btn btn-secondary"
-                t-if="showShopButtons() and !this.props.options.isBuyNow"
-                t-on-click="() => this.onConfirm({goToCart: false})"
-                t-att-disabled="!isPossibleConfiguration() || !canBeSold()"
-            >
-                Continue Shopping
-            </button>
-        </button>
         <button name="sale_product_configurator_cancel_button" position="after">
-            <button
-                name="website_sale_product_configurator_checkout_button"
-                class="btn btn-primary"
+            <div
                 t-if="showShopButtons()"
-                t-on-click="() => this.onConfirm({goToCart: true})"
-                t-att-disabled="!isPossibleConfiguration() || !canBeSold()"
+                class="d-flex flex-column flex-sm-row align-items-center flex-grow-1 gap-2"
             >
-                Proceed to Checkout
-            </button>
+                <button
+                    name="website_sale_product_configurator_checkout_button"
+                    class="btn btn-primary w-100 w-sm-auto flex-shrink-0 flex-grow-0"
+                    t-on-click="() => this.onConfirm({goToCart: true})"
+                    t-att-disabled="!isPossibleConfiguration() || !canBeSold()"
+                >
+                    Checkout
+                </button>
+                <button
+                    t-if="!this.props.options.isBuyNow"
+                    name="website_sale_product_configurator_continue_button"
+                    class="btn btn-link w-100 w-sm-auto flex-shrink-0 flex-grow-0"
+                    t-on-click="() => this.onConfirm({goToCart: false})"
+                    t-att-disabled="!isPossibleConfiguration() || !canBeSold()"
+                >
+                    <i class="fa fa-angle-left d-sm-none me-2"/>
+                    Continue Shopping
+                </button>
+                <div class="o_wsale_product_configurator_vr vr d-none d-sm-block my-2"/>
+                <h6
+                    class="d-none d-sm-inline-block ms-3 mb-0"
+                    name="sale_product_configurator_list_total"
+                >
+                    <t t-out="getTotalMessage()"/>
+                </h6>
+            </div>
         </button>
     </t>
 </templates>

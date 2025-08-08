@@ -26,7 +26,7 @@ registry
             // Assert that the cart's content is correct.
             {
                 content: "Proceed to checkout",
-                trigger: 'button:contains(Proceed to Checkout)',
+                trigger: 'button:contains(Checkout)',
                 run: 'click',
                 expectUnloadPage: true,
             },
