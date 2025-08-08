@@ -18,6 +18,9 @@ This module implements Cloudflare Turnstile so that you can prevent bot spam on 
             'website_cf_turnstile/static/src/js/error_handler.js',
             'website_cf_turnstile/static/src/xml/turnstile.xml',
         ],
+    'website.assets_wysiwyg': [
+            'website_cf_turnstile/static/src/js/options.js',
+        ],
     },
     'license': 'LGPL-3',
     'installable': True,
