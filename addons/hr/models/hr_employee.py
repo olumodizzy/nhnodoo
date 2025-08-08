@@ -17,6 +17,7 @@ from odoo.exceptions import ValidationError, AccessError, RedirectWarning, UserE
 from odoo.tools import convert, format_time, email_normalize, SQL, Query
 from odoo.tools.intervals import Intervals
 from odoo.addons.mail.tools.discuss import Store
+from odoo.tools.float_utils import float_is_zero, float_round
 
 
 class HrEmployee(models.Model):
@@ -123,12 +124,28 @@ class HrEmployee(models.Model):
     birthday = fields.Date('Birthday', groups="hr.group_hr_user", tracking=True)
     birthday_public_display = fields.Boolean('Show to all employees', groups="hr.group_hr_user", default=False)
     birthday_public_display_string = fields.Char("Public Date of Birth", compute="_compute_birthday_public_display_string", default="hidden")
-    bank_account_id = fields.Many2one(
-        'res.partner.bank', 'Bank Account',
+    bank_account_id = fields.Many2many(
+        'res.partner.bank',
+        relation='employee_bank_account_rel',
+        column2='bank_account_id',
+        column1='employee_id',
         domain="[('partner_id', '=', work_contact_id), '|', ('company_id', '=', False), ('company_id', '=', company_id)]",
         groups="hr.group_hr_user",
         tracking=True,
+        string='Bank Accounts',
         help='Employee bank account to pay salaries')
+
+    salary_distribution_json = fields.Json(string="Salary Distribution", compute='_sync_salary_distribution', groups='hr.group_hr_user', store=True, readonly=False)
+    """
+    {
+    `bank_account_id`: {
+        'sequence': int,
+        'amount': float,
+        'amount_is_percentage': boolean,
+        }
+    }
+    """
+
     permit_no = fields.Char('Work Permit No', groups="hr.group_hr_user", tracking=True)
     visa_no = fields.Char('Visa No', groups="hr.group_hr_user", tracking=True)
     visa_expire = fields.Date('Visa Expiration Date', groups="hr.group_hr_user", tracking=True)
@@ -201,6 +218,72 @@ class HrEmployee(models.Model):
         'unique (user_id, company_id)',
         'A user cannot be linked to multiple employees in the same company.',
     )
+
+    @api.depends('bank_account_id')
+    @api.onchange('bank_account_id')
+    def _sync_salary_distribution(self):
+        for employee in self:
+            current_json = employee.salary_distribution_json or {}
+            current_ids = set(map(int, current_json.keys()))
+            account_ids = set(employee.bank_account_id.ids)
+
+            added_ids = account_ids - current_ids
+            removed_ids = current_ids - account_ids
+            unchanged_ids = account_ids & current_ids
+
+            new_json = {}
+
+            # Preserve existing data and order
+            ordered = sorted([
+                (int(i), data) for i, data in current_json.items()
+                if int(i) in unchanged_ids
+            ], key=lambda x: (not x[1].get('amount_is_percentage'), x[1].get('sequence', 9999)))
+
+            new_json.update({str(i): data for i, data in ordered})
+
+            # Redistribute removed % to first item
+            removed_percentage = sum(current_json[str(i)]['amount']
+                for i in removed_ids if str(i) in current_json and current_json[str(i)]['amount_is_percentage'])
+            if removed_percentage and ordered:
+                first_id = str(ordered[0][0])
+                if new_json[first_id]['amount_is_percentage']:
+                    new_json[first_id]['amount'] += removed_percentage
+
+            # Add new entries with remaining %
+            total_allocated = sum(d['amount'] for d in new_json.values() if d['amount_is_percentage'])
+            remaining = max(0.0, 100.0 - total_allocated)
+            seq = max((d.get('sequence', 0) for d in new_json.values()), default=0)
+
+            for new_id in added_ids:
+                seq += 1
+                new_json[str(new_id)] = {
+                    'amount': float_round(remaining / len(added_ids), 2) if added_ids else 0.0,
+                    'amount_is_percentage': True,
+                    'sequence': seq,
+                }
+
+            employee.salary_distribution_json = new_json
+
+    @api.constrains('salary_distribution_json')
+    def _check_salary_distribution_json(self):
+        for employee in self:
+            dist = employee.salary_distribution_json or {}
+            if not dist:
+                continue
+
+            total = 0
+            check_total = False
+            for ba_values in dist.values():
+                amount = ba_values.get('amount')
+                is_percentage = ba_values.get('amount_is_percentage', True)
+                if is_percentage and (not isinstance(amount, (float, int)) or not (0 <= amount <= 100)):
+                    raise ValidationError(self.env._("Each percentage must be a number between 0 and 100."))
+                if is_percentage:
+                    check_total = True
+                    total += amount
+
+            if check_total and not float_is_zero(total - 100.0, precision_digits=4):
+                raise ValidationError(self.env._("Total salary distribution on bank accounts must be exactly 100%."))
 
     @api.model
     def _create(self, data_list):
@@ -1444,3 +1527,55 @@ class HrEmployee(models.Model):
                 for field in employee_fields
             ])
         return employee_fields
+
+    # def action_open_allocation_wizard(self):
+    #     self.ensure_one()
+    #     return {
+    #         'type': 'ir.actions.act_window',
+    #         'name': 'Bank Account Allocation',
+    #         'res_model': 'hr.bank.account.allocation.wizard',
+    #         'view_mode': 'form',
+    #         'target': 'new',
+    #         'context': {
+    #             'default_employee_id': self.id,
+    #         }
+    #     }
+
+    def get_accounts_with_fixed_allocations(self):
+        self.ensure_one()
+        return self.bank_account_id.filtered(lambda a: not self.salary_distribution_json.get(str(a.id), {}).get('amount_is_percentage', True))
+
+    def get_bank_account_salary_allocation(self, account_id):
+        ba_info = self.salary_distribution_json.get(str(account_id), {})
+        return ba_info.get('amount', 0), ba_info.get('amount_is_percentage')
+
+    def action_open_allocation_wizard(self):
+        self.ensure_one()
+
+        wizard = self.env['hr.bank.account.allocation.wizard'].create({
+            'employee_id': self.id,
+        })
+
+        allocation_vals = []
+        distribution = self.salary_distribution_json or {}
+        for ba in self.bank_account_id:
+            amount = distribution.get(str(ba.id), {}).get('amount', 0)
+            is_percentage = distribution.get(str(ba.id), {}).get('amount_is_percentage')
+
+            allocation_vals.append({
+                'wizard_id': wizard.id,
+                'bank_account_id': ba.id,
+                'amount': amount,
+                'amount_type': 'percentage' if is_percentage else 'fixed',
+                'trusted': ba.allow_out_payment,
+            })
+        self.env['hr.bank.account.allocation.wizard.line'].create(allocation_vals)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Bank Account Allocation',
+            'res_model': 'hr.bank.account.allocation.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',
+        }
