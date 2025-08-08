@@ -80,3 +80,8 @@ class AccountMove(models.Model):
             'total_amount': self.amount_total_signed,
             'total_tax': self.amount_tax_signed,
         }
+
+    def _l10n_sa_not_legal(self):
+        # Check if the document is not legal in Saudi
+        self.ensure_one()
+        return self.company_id.country_id.code == 'SA' and not self.l10n_sa_qr_code_str and self.state == 'posted'
