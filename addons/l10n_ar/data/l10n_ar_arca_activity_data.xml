@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="l10n_ar_arca_activity_452990" model="l10n_ar.arca.activity">
+            <field name="code">452990</field>
+            <field name="name">MANTENIMIENTO Y REPARACIÓN DEL MOTOR N.C.P., MECÁNICA INTEGRAL</field>
+        </record>
+
+        <record id="l10n_ar_arca_activity_453291" model="l10n_ar.arca.activity">
+            <field name="code">453291</field>
+            <field name="name">VENTA AL POR MENOR DE PARTES, PIEZAS Y ACCESORIOS NUEVOS N.C.P.</field>
+        </record>
+
+        <record id="l10n_ar_arca_activity_453292" model="l10n_ar.arca.activity">
+            <field name="code">453292</field>
+            <field name="name">VENTA AL POR MENOR DE PARTES, PIEZAS Y ACCESORIOS USADOS N.C.P.</field>
+        </record>
+
+        <record id="l10n_ar_arca_activity_773090" model="l10n_ar.arca.activity">
+            <field name="code">773090</field>
+            <field name="name">ALQUILER DE MAQUINARIA Y EQUIPO N.C.P., SIN PERSONAL</field>
+        </record>
+    </data>
+</odoo>
