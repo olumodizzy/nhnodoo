@@ -7,7 +7,7 @@ import json
 
 from odoo import api, fields, models, _, Command
 from odoo.fields import Domain
-from odoo.exceptions import UserError, ValidationError, RedirectWarning
+from odoo.exceptions import AccessError, UserError, ValidationError, RedirectWarning
 from odoo.tools import SQL, Query
 
 
@@ -1515,6 +1515,24 @@ class AccountAccount(models.Model):
         new_accounts._message_log_batch(bodies={a.id: msg_body for a in new_accounts})
 
         return new_accounts
+
+    def _get_message_create_valid_field_names(self):
+        valid_field_names = super()._get_message_create_valid_field_names()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            valid_field_names.add('pinned_at')
+        except AccessError:
+            pass
+        return valid_field_names
+
+    def _get_allowed_message_post_params(self):
+        params = super()._get_allowed_message_post_params()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            params.add('pinned_at')
+        except AccessError:
+            pass
+        return params
 
 
 class AccountGroup(models.Model):

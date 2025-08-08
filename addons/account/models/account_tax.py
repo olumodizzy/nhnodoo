@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command, Domain
 from odoo.tools import frozendict, groupby, html2plaintext, is_html_empty, split_every, SQL
 from odoo.tools.float_utils import float_is_zero, float_repr, float_round, float_compare
@@ -497,6 +497,24 @@ class AccountTax(models.Model):
                     self._message_log_repartition_lines(tracked_value_id[2]['old_value_char'], tracked_value_id[2]['new_value_char'])
 
             return super()._message_log(**kwargs)
+
+    def _get_message_create_valid_field_names(self):
+        valid_field_names = super()._get_message_create_valid_field_names()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            valid_field_names.add('pinned_at')
+        except AccessError:
+            pass
+        return valid_field_names
+
+    def _get_allowed_message_post_params(self):
+        params = super()._get_allowed_message_post_params()
+        try:
+            self.sudo(False).has_access(self._mail_post_access)
+            params.add('pinned_at')
+        except AccessError:
+            pass
+        return params
 
     @api.depends('company_id')
     def _compute_invoice_repartition_line_ids(self):
