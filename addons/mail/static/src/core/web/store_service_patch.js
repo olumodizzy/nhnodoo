@@ -152,5 +152,15 @@ const StorePatch = {
     },
     /** @param {import("models").Thread} fromThread */
     onLinkFollowed(fromThread) {},
+    get inboxTabThreads() {
+        const threadMap = new Map();
+        for (const message of [...this.inbox.messages, ...this.history.messages]) {
+            const thread = message.thread;
+            if (thread && !threadMap.has(thread.localId)) {
+                threadMap.set(thread.localId, thread);
+            }
+        }
+        return Array.from(threadMap.values());
+    },
 };
 patch(Store.prototype, StorePatch);

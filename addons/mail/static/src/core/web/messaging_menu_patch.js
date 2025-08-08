@@ -1,5 +1,5 @@
 import { MessagingMenu } from "@mail/core/public_web/messaging_menu";
-import { onExternalClick } from "@mail/utils/common/hooks";
+import { onExternalClick, useVisible } from "@mail/utils/common/hooks";
 import { useEffect } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
@@ -18,6 +18,8 @@ patch(MessagingMenu.prototype, {
         Object.assign(this.state, {
             searchOpen: false,
         });
+        this.store.inbox.loadOlder = true;
+        this.store.history.loadOlder = true;
 
         onExternalClick("selector", () => Object.assign(this.state, { adding: false }));
         useEffect(
@@ -44,6 +46,11 @@ patch(MessagingMenu.prototype, {
             },
             () => [this.dropdown.isOpen]
         );
+        useVisible("messaging-menu-load-more", (isVisible) => {
+            if (isVisible) {
+                this.loadMoreInboxTabData();
+            }
+        });
     },
     beforeOpen() {
         this.state.searchOpen = false;
@@ -97,7 +104,7 @@ patch(MessagingMenu.prototype, {
         };
     },
     get tabs() {
-        return [
+        const tabs = [
             {
                 counter: this.env.inDiscussApp ? this.store.inbox.counter : undefined,
                 icon: this.env.inDiscussApp ? "fa fa-inbox" : "fa fa-envelope",
@@ -106,6 +113,14 @@ patch(MessagingMenu.prototype, {
             },
             ...super.tabs,
         ];
+        if (!this.env.inDiscussApp && this.store.self.main_user_id?.notification_type === "inbox") {
+            tabs.push({
+                icon: "fa fa-inbox",
+                id: "inbox",
+                label: _t("Inbox"),
+            });
+        }
+        return tabs;
     },
     /** @param {import("models").Failure} failure */
     onClickFailure(failure) {
@@ -175,5 +190,31 @@ patch(MessagingMenu.prototype, {
             return _t("Email Failure: %(modelName)s", { modelName: failure.modelName });
         }
         return _t("Failure: %(modelName)s", { modelName: failure.modelName });
+    },
+    get notificationItems() {
+        return Array.from(super.notificationItems).filter((el) =>
+            el.classList.contains("o-mail-NotificationItem")
+        );
+    },
+    get isInboxTabLoading() {
+        return this.store.inbox.status === "loading" || this.store.history.status === "loading";
+    },
+    get hasInboxTabLoadingFailed() {
+        return this.store.inbox.hasLoadingFailed || this.store.history.hasLoadingFailed;
+    },
+    async loadMoreInboxTabData() {
+        if (this.store.inbox.loadOlder) {
+            await this.store.inbox.fetchMoreMessages();
+            if (this.store.menuThreads.length < 15) {
+                await this.loadMoreInboxTabData();
+            }
+            return;
+        }
+        if (this.store.history.loadOlder) {
+            await this.store.history.fetchMoreMessages();
+            if (this.store.menuThreads.length < 15) {
+                await this.loadMoreInboxTabData();
+            }
+        }
     },
 });
