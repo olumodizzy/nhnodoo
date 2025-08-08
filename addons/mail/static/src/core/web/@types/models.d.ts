@@ -11,6 +11,7 @@ declare module "models" {
     export interface Message {
         canForward: (thread: Thread) => boolean;
         canReplyAll: (thread: Thread) => boolean;
+        canMoveToInbox: (thread: Thread, isInChatter: boolean) => boolean;
     }
     export interface Store {
         _onActivityBroadcastChannelMessage: (param0: { data: { type: "INSERT"|"DELETE"|"RELOAD_CHATTER", payload: Partial<Activity> } }) => void;

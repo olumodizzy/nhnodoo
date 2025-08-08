@@ -750,3 +750,33 @@ test("can reply to email message", async () => {
     await click("[title='Reply']");
     await contains(".o-mail-Composer", { text: "Replying to md@oilcompany.fr" });
 });
+
+test("can move message to inbox from history", async () => {
+    const pyEnv = await startServer();
+    pyEnv["res.users"].write([serverState.userId], { notification_type: "inbox" });
+    const partnerId = pyEnv["res.partner"].create({});
+    const messageId = pyEnv["mail.message"].create({
+        author_id: null,
+        email_from: "md@oilcompany.fr",
+        body: "an email message",
+        model: "res.partner",
+        needaction: false,
+        res_id: partnerId,
+    });
+    pyEnv["mail.notification"].create({
+        is_read: true,
+        mail_message_id: messageId,
+        notification_status: "sent",
+        notification_type: "inbox",
+        res_partner_id: serverState.partnerId,
+    });
+    await start();
+    await openDiscuss("mail.box_history");
+    await contains(".o-mail-Message", { count: 1 });
+    await click("[title='Move to Inbox']");
+    await click("button", { text: "Inbox", contains: [".badge", { text: "1" }] });
+    await contains(".o-mail-Message", { count: 1 });
+    await contains(".o_menu_systray .o-mail-MessagingMenu-counter", { text: "1" });
+    await click(".o_menu_systray i[aria-label='Messages']");
+    await contains(".o-mail-NotificationItem", { count: 1 });
+});
