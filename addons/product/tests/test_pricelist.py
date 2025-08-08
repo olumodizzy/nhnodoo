@@ -217,3 +217,21 @@ class TestPricelist(ProductCommon):
             item_form.compute_price = 'percentage'
             item_form.percent_price = 20
         self.assertFalse(pricelist_2.item_ids.base_pricelist_id.id)
+
+    def test_sync_parent_pricelist(self):
+        """Check that adding a company to a partner updates the partner's pricelist."""
+        self.partner.update({
+            'parent_id': False,
+            'specific_property_product_pricelist': self.sale_pricelist_id.id,
+        })
+        self.assertEqual(self.partner.property_product_pricelist, self.sale_pricelist_id)
+
+        self.partner.parent_id = self.env['res.partner'].create({
+            'name': f"{self.partner.name}'s Company",
+            'is_company': True,
+            'specific_property_product_pricelist': False,
+        })
+        self.assertFalse(
+            self.partner.specific_property_product_pricelist,
+            "Assigning a company without specific pricelist should reset the partner's pricelist",
+        )

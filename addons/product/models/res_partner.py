@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
@@ -36,7 +35,12 @@ class ResPartner(models.Model):
             partner.property_product_pricelist = res.get(partner.id)
 
     def _inverse_product_pricelist(self):
+        self.fetch(['parent_id', 'country_id', 'specific_property_product_pricelist'])
         for partner in self:
+            if partner.parent_id:
+                # property is likely set via `_fields_sync` instead of getting added manually
+                # plus only the parent's pricelist is relevant regardless
+                continue
             pls = self.env['product.pricelist'].search(
                 [('country_group_ids.country_ids.code', '=', partner.country_id and partner.country_id.code or False)],
                 limit=1
@@ -48,10 +52,14 @@ class ResPartner(models.Model):
                 partner.specific_property_product_pricelist = False if partner.property_product_pricelist.id == default_for_country.id else partner.property_product_pricelist.id
 
     def _commercial_fields(self):
-        return super()._commercial_fields() + ['property_product_pricelist']
+        return [
+            *super()._commercial_fields(),
+            'property_product_pricelist',
+            'specific_property_product_pricelist',
+        ]
 
     def _company_dependent_commercial_fields(self):
         return [
             *super()._company_dependent_commercial_fields(),
-            'specific_property_product_pricelist'
+            'property_product_pricelist',
         ]
