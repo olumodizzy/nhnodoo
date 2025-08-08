@@ -1,6 +1,7 @@
 /** @odoo-module */
 
 import { delay } from '@odoo/hoot-dom';
+import { stepUtils } from "@web_tour/tour_service/tour_utils";
 import {
     clickOnEditAndWaitEditMode,
     clickOnExtraMenuItem,
@@ -57,9 +58,7 @@ registerWebsitePreviewTour('edit_menus', {
     {
         trigger: "body:not(:has(.oe_menu_editor))",
     },
-    {
-        trigger: ":iframe body:contains(welcome to your)",
-    },
+    stepUtils.waitIframeIsReady(),
     clickOnExtraMenuItem({}, true),
     {
         content: "There should be a new megamenu item.",
@@ -125,6 +124,7 @@ registerWebsitePreviewTour('edit_menus', {
     {
         trigger: "body:not(:has(.modal))",
     },
+    stepUtils.waitIframeIsReady(),
     // Edit the new menu item from the "edit link" popover button
     clickOnExtraMenuItem({}, true),
     ...openLinkPopup(":iframe .top_menu .nav-item a:contains('Random!')", "Random!"),
@@ -156,6 +156,22 @@ registerWebsitePreviewTour('edit_menus', {
     // Edit the menu item from the "edit menu" popover button
     ...clickOnEditAndWaitEditMode(),
     clickOnExtraMenuItem({}, true),
+    {
+        content: "Wait for the builder sidebar to fully open",
+        trigger: ":iframe .editor_enable",
+        run: async function() {
+            // Entering the edit mode opens the builder sidebar, which triggers
+            // multiple iframe resize events, which in turn rebuilds the extra
+            // menu items dropdown (see `auto_hide_menu.js` resize handler).
+            //
+            // We wait briefly to ensure all recalculations complete,
+            // avoiding race conditions when opening the link popover.
+            //
+            // NOTE: the delay below (200ms) matches the CSS `transition-delay`
+            // defined for `o-website-builder_sidebar`.
+            await delay(200);
+        },
+    },
     ...openLinkPopup(":iframe .top_menu .nav-item a:contains('Modnar')", "Modnar"),
     {
         content: "Click on the popover Edit Menu button",
@@ -188,6 +204,10 @@ registerWebsitePreviewTour('edit_menus', {
         trigger: ".modal:not(.o_inactive_modal) .modal-footer button:contains(save)",
         run: "click",
     },
+    {
+        trigger: "body:not(:has(.oe_menu_editor))",
+    },
+    stepUtils.waitIframeIsReady(),
     // Drag a block to be able to scroll later.
     goBackToBlocks(),
     ...insertSnippet({ id: "s_media_list", name: "Media List", groupName: "Content" }),
@@ -252,6 +272,10 @@ registerWebsitePreviewTour('edit_menus', {
         trigger: '.modal-footer .btn-primary',
         run: "click",
     },
+    {
+        trigger: "body:not(:has(.oe_menu_editor))",
+    },
+    stepUtils.waitIframeIsReady(),
     {
         content: "Menu item should have a child",
         trigger: ':iframe .top_menu .nav-item a.dropdown-toggle:contains("Home")',
