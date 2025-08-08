@@ -95,6 +95,7 @@ export class DomPlugin extends Plugin {
         },
         normalize_handlers: this.normalize.bind(this),
         functional_empty_node_predicates: [isSelfClosingElement, isEditorTab],
+        split_element_block_overrides: this.splitElementBlock.bind(this),
     };
     contentEditableToRemove = new Set();
 
@@ -456,6 +457,36 @@ export class DomPlugin extends Plugin {
             { normalize: false }
         );
         return firstInsertedNodes.concat(insertedNodes).concat(lastInsertedNodes);
+    }
+
+    /**
+     * @param {{ targetNode: Element, targetOffset: number }} param
+     * @returns {boolean | undefined}
+     */
+    splitElementBlock({ targetNode, targetOffset }) {
+        const children = childNodes(targetNode);
+        if (
+            children[targetOffset - 1]?.nodeName === "BR" &&
+            children[targetOffset]?.nodeName === "BR"
+        ) {
+            const before = targetNode.cloneNode();
+            const after = targetNode.cloneNode();
+            targetNode.before(before);
+            targetNode.after(after);
+            children.slice(0, targetOffset).forEach((node) => before.appendChild(node));
+            before.appendChild(document.createElement("br"));
+            children.slice(targetOffset).forEach((node) => {
+                // We don't add BR at the start of an element unless it is empty
+                // it will be done by `fillEmpty` later.
+                if (after.childNodes.length || node.nodeName !== "BR") {
+                    after.appendChild(node);
+                }
+            });
+            fillEmpty(after);
+            targetNode.remove();
+            this.dependencies.selection.setCursorStart(after);
+            return true;
+        }
     }
 
     isEditionBoundary(node) {
