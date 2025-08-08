@@ -38,6 +38,7 @@ import { ProductInfoPopup } from "@point_of_sale/app/components/popups/product_i
 import { RetryPrintPopup } from "@point_of_sale/app/components/popups/retry_print_popup/retry_print_popup";
 import { PresetSlotsPopup } from "@point_of_sale/app/components/popups/preset_slots_popup/preset_slots_popup";
 import { DebugWidget } from "../utils/debug/debug_widget";
+import OrderPaymentValidation from "../utils/order_payment_validation";
 
 const { DateTime } = luxon;
 
@@ -155,6 +156,7 @@ export class PosStore extends WithLazyGetterTrap {
         this.closeOtherTabs();
         this.syncAllOrdersDebounced = debounce(this.syncAllOrders, 100);
         this._searchTriggered = false;
+        this.isFastPaymentRunning = false;
 
         if (this.env.debug) {
             registry.category("main_components").add("DebugWidget", {
@@ -2551,6 +2553,73 @@ export class PosStore extends WithLazyGetterTrap {
 
     weighProduct() {
         return makeAwaitable(this.env.services.dialog, ScaleScreen);
+    }
+
+    /**
+     * Performs a faster order validation flow by mounting a lightweight payment screen,
+     * adding a new payment line using the specified payment method, and triggering order validation.
+     *
+     * @param {Object} paymentMethod - The payment method to be used for adding the new payment line.
+     *
+     * This method is typically used to speed up the payment process in scenarios where
+     * full payment screen functionality is not needed.
+     */
+    async validateOrderFast(paymentMethod) {
+        const validation = new OrderPaymentValidation({
+            pos: this,
+            order: this.getOrder(),
+            fastPaymentMethod: paymentMethod,
+        });
+        await validation.validateOrder(false);
+        this.isFastPaymentRunning = false;
+    }
+
+    async _askForCustomerIfRequired() {
+        const splitPayments = this.getOrder().payment_ids.filter(
+            (payment) => payment.payment_method_id.split_transactions
+        );
+        if (splitPayments.length && !this.getOrder().getPartner()) {
+            const paymentMethod = splitPayments[0].payment_method_id;
+            const confirmed = await ask(this.dialog, {
+                title: _t("Customer Required"),
+                body: _t("Customer is required for %s payment method.", paymentMethod.name),
+            });
+            if (confirmed) {
+                this.pos.selectPartner();
+            }
+            return false;
+        }
+    }
+
+    /**
+     * This method can be overridden to perform checks before starting the order validation process.
+     */
+    async askBeforeValidation() {
+        return true;
+    }
+
+    checkAndSkipScreenWithPrint(paymentMethodId = null) {
+        const order = this.getOrder();
+        if (
+            order.nb_print === 0 &&
+            this.config.iface_print_auto &&
+            this.config.iface_print_skip_screen
+        ) {
+            this.isFastPaymentRunning = true;
+            const nextPage = {
+                page: "FeedbackScreen",
+                params: {
+                    orderUuid: order.uuid,
+                    paymentMethodId: paymentMethodId,
+                },
+            };
+            if (order.uuid === this.selectedOrderUuid) {
+                this.navigate(nextPage.page, nextPage.params);
+            }
+            return true;
+        } else {
+            return false;
+        }
     }
 }
 

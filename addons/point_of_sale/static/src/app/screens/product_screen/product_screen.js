@@ -73,7 +73,7 @@ export class ProductScreen extends Component {
 
         onWillRender(() => {
             // If its a shared order it can be paid from another POS
-            if (this.currentOrder?.state !== "draft") {
+            if (this.currentOrder?.state !== "draft" && !this.pos.isFastPaymentRunning) {
                 this.pos.addNewOrder();
             }
         });
@@ -398,6 +398,22 @@ export class ProductScreen extends Component {
             this.dialog.add(OptionalProductPopup, {
                 productTemplate: product,
             });
+        }
+    }
+
+    /**
+     * Initiates a fast validation process for the current order using the specified payment method.
+     *
+     * This method first sets a flag to indicate that fast payment is in progress,
+     * then depending on the printing configuration and order state,
+     * it either navigates directly to the feedback screen
+     * or performs fast order validation through a lightweight payment screen.
+     */
+    async fastValidate(paymentMethod) {
+        this.pos.isFastPaymentRunning = true;
+        await this.pos.askBeforeValidation();
+        if (!this.pos.checkAndSkipScreenWithPrint(paymentMethod.id)) {
+            await this.pos.validateOrderFast(paymentMethod);
         }
     }
 }
