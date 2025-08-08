@@ -14,4 +14,8 @@ export class ProductNameWidget extends Component {
             productTemplate: this.props.product,
         });
     }
+    displayCleanProductName(product) {
+        const name = product.display_name || product.name || "";
+        return name.replace(/^\[[^\]]*\]\s*/, "");
+    }
 }
