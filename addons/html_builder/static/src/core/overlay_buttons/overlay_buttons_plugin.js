@@ -88,6 +88,14 @@ export class OverlayButtonsPlugin extends Plugin {
                 this.hideOverlayButtons();
                 clearTimeout(this.scrollingTimeout);
                 this.scrollingTimeout = setTimeout(() => {
+                    if (!this.target) {
+                        return;
+                    }
+                    const iframeRect = this.iframe.getBoundingClientRect();
+                    const targetRect = this.target.getBoundingClientRect();
+                    if (targetRect.bottom < 0 || targetRect.top > iframeRect.height) {
+                        return;
+                    }
                     this.showOverlayButtons();
                 }, 250);
             }),

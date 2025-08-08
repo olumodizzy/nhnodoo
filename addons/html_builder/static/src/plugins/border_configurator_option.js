@@ -21,6 +21,11 @@ export class BorderConfigurator extends BaseOptionComponent {
             hasBorder: this.hasBorder(editingElement),
         }));
     }
+
+    get showBorderRadiusOption() {
+        return this.props.withRoundCorner && this.state.hasBorder;
+    }
+
     getStyleActionParam(param) {
         return `border-${this.props.direction ? this.props.direction + "-" : ""}${param}`;
     }
