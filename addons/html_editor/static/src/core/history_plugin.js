@@ -25,6 +25,7 @@ import { toggleClass } from "@html_editor/utils/dom";
  *
  * @typedef { Object } HistoryStep
  * @property { string } id
+ * @property {"original"|"undo"|"redo"|"restore"} type
  * @property { SerializedSelection } selection
  * @property { HistoryMutation[] } mutations
  * @property { string } previousStepId
@@ -241,7 +242,7 @@ export class HistoryPlugin extends Plugin {
             previousStepId: undefined,
             extraStepInfos: {},
         });
-        /** @type { Map<string, "consumed"|"undo"|"redo"> } */
+        /** @type { Map<string, "undone"|"redone"|"restored"> } */
         this.stepsStates = new Map();
         this.nodeToIdMap = new WeakMap();
         this.idToNodeMap = new Map();
@@ -410,8 +411,8 @@ export class HistoryPlugin extends Plugin {
         if (filteredRecords.length) {
             // TODO modify `handleMutations` of web_studio to handle
             // `undoOperation`
-            const stepState = this.stepsStates.get(this.currentStep.id);
-            this.getResource("handleNewRecords").forEach((cb) => cb(filteredRecords, stepState));
+            const stepType = this.currentStep.type;
+            this.getResource("handleNewRecords").forEach((cb) => cb(filteredRecords, stepType));
             // Process potential new records adds by handleNewRecords.
             this.processNewRecords(this.observer.takeRecords());
             this.dispatchContentUpdated();
@@ -785,10 +786,10 @@ export class HistoryPlugin extends Plugin {
 
     /**
      * @param { Object } [params]
-     * @param { "consumed"|"undo"|"redo" } [params.stepState]
+     * @param { "original"|"undo"|"redo"|"restore" } [params.type]
      * @param {Object} [params.extraStepInfos]
      */
-    addStep({ stepState, extraStepInfos } = {}) {
+    addStep({ type = "original", extraStepInfos } = {}) {
         // @todo @phoenix should we allow to pause the making of a step?
         // if (!this.stepsActive) {
         //     return;
@@ -803,16 +804,14 @@ export class HistoryPlugin extends Plugin {
         // executing the onChange callback.
         // It is useful for external components if they execute shared.can[Undo|Redo]
         const currentStep = this.currentStep;
-        if (stepState) {
-            this.stepsStates.set(currentStep.id, stepState);
-        }
+        currentStep.type = type;
         this.handleObserverRecords();
         const currentMutationsCount = currentStep.mutations.length;
         if (currentMutationsCount === 0) {
             return false;
         }
         const stepCommonAncestor = this.getMutationsRoot(currentStep.mutations) || this.editable;
-        this.dispatchTo("normalize_handlers", stepCommonAncestor, stepState);
+        this.dispatchTo("normalize_handlers", stepCommonAncestor, type);
         this.handleObserverRecords();
         if (currentMutationsCount === currentStep.mutations.length) {
             // If there was no registered mutation during the normalization step,
@@ -833,6 +832,7 @@ export class HistoryPlugin extends Plugin {
         }
         this.currentStep = this.processHistoryStep({
             id: this.generateId(),
+            type: undefined,
             selection: {},
             mutations: [],
             previousStepId: undefined,
@@ -871,12 +871,11 @@ export class HistoryPlugin extends Plugin {
         const pos = this.getNextUndoIndex();
         let revertedStep;
         if (pos > 0) {
-            // Consider the position consumed.
             revertedStep = this.steps[pos];
-            this.stepsStates.set(revertedStep.id, "consumed");
+            this.stepsStates.set(revertedStep.id, "undone");
             this.revertMutations(revertedStep.mutations, { forNewStep: true });
             this.setSerializedSelection(revertedStep.selection);
-            this.addStep({ stepState: "undo", extraStepInfos: revertedStep.extraStepInfos });
+            this.addStep({ type: "undo", extraStepInfos: revertedStep.extraStepInfos });
             // Consider the last position of the history as an undo.
         }
         this.dispatchTo("post_undo_handlers", revertedStep);
@@ -896,10 +895,10 @@ export class HistoryPlugin extends Plugin {
         let revertedStep;
         if (pos > 0) {
             revertedStep = this.steps[pos];
-            this.stepsStates.set(revertedStep.id, "consumed");
+            this.stepsStates.set(revertedStep.id, "redone");
             this.revertMutations(revertedStep.mutations, { forNewStep: true });
             this.setSerializedSelection(revertedStep.selection);
-            this.addStep({ stepState: "redo", extraStepInfos: revertedStep.extraStepInfos });
+            this.addStep({ type: "redo", extraStepInfos: revertedStep.extraStepInfos });
         }
         this.dispatchTo("post_redo_handlers", revertedStep);
     }
@@ -933,13 +932,15 @@ export class HistoryPlugin extends Plugin {
      * Return -1 if no undo index can be found.
      */
     getNextUndoIndex() {
-        // Go back to first step that can be undone ("redo" or undefined).
+        // Go back to first step that can be undone ("original" or "redo").
         for (let index = this.steps.length - 1; index >= 0; index--) {
-            if (this.isReversibleStep(index)) {
-                const state = this.stepsStates.get(this.steps[index].id);
-                if (state === "redo" || !state) {
-                    return index;
-                }
+            const step = this.steps[index];
+            const state = this.stepsStates.get(step.id);
+            if (!this.isReversibleStep(index) || state === "restored") {
+                continue;
+            }
+            if (["original", "redo"].includes(step.type) && state !== "undone") {
+                return index;
             }
         }
         // There is no steps left to be undone, return an index that does not
@@ -965,25 +966,19 @@ export class HistoryPlugin extends Plugin {
      * Return -1 if no redo index can be found.
      */
     getNextRedoIndex() {
-        // We cannot redo more than what is consumed.
-        // Check if we have no more "consumed" than "redo" until we get to an
-        // "undo"
-        let totalConsumed = 0;
+        // Look for an "undo" step that has not yet been redone. Stop search if
+        // a "original" step is found.
         for (let index = this.steps.length - 1; index >= 0; index--) {
-            if (this.isReversibleStep(index)) {
-                const state = this.stepsStates.get(this.steps[index].id);
-                switch (state) {
-                    case "undo":
-                        return totalConsumed <= 0 ? index : -1;
-                    case "redo":
-                        totalConsumed -= 1;
-                        break;
-                    case "consumed":
-                        totalConsumed += 1;
-                        break;
-                    default:
-                        return -1;
-                }
+            const step = this.steps[index];
+            const state = this.stepsStates.get(step.id);
+            if (!this.isReversibleStep(index) || state === "restored") {
+                continue;
+            }
+            if (step.type === "original") {
+                return -1;
+            }
+            if (step.type === "undo" && state !== "redone") {
+                return index;
             }
         }
         return -1;
@@ -1331,7 +1326,7 @@ export class HistoryPlugin extends Plugin {
     /**
      * Discard the current draft, and, if necessary, consume and revert
      * reversible steps until the specified step index, and ensure that
-     * irreversible steps are maintained. This will add a new consumed step.
+     * irreversible steps are maintained. This will add a new restore step.
      *
      * @param {Number} stepIndex
      */
@@ -1357,7 +1352,7 @@ export class HistoryPlugin extends Plugin {
             // DOM after all steps were reverted then applied again.
             this.processNewRecords(this.observer.takeRecords());
             if (this.isReversibleStep(i)) {
-                this.stepsStates.set(currentStep.id, "consumed");
+                this.stepsStates.set(currentStep.id, "restored");
                 lastRevertedStep = currentStep;
             }
         }
@@ -1374,7 +1369,7 @@ export class HistoryPlugin extends Plugin {
         this.setSerializedSelection(lastRevertedStep.selection);
         // Register resulting mutations as a new consumed step (prevent undo).
         this.dispatchContentUpdated();
-        this.addStep({ stepState: "consumed" });
+        this.addStep({ type: "restore" });
     }
 
     setStepExtra(key, value) {
