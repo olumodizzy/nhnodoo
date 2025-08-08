@@ -7,7 +7,8 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
     _description = "Sales Order Line"
 
-    sale_order_option_ids = fields.One2many('sale.order.option', 'line_id', 'Optional Products Lines')
+    # Whether this section's lines are optional and in the portal.
+    is_optional = fields.Boolean(string="Optional Line", copy=True, default=False)
 
     @api.depends('product_id')
     def _compute_name(self):
@@ -39,12 +40,18 @@ class SaleOrderLine(models.Model):
 
     def _lines_without_price_recomputation(self):
         """ Hook to allow filtering the lines to avoid the recomputation of the price. """
-        return self.filtered('sale_order_option_ids')
+        return self.filtered('is_optional')
+
+    @api.depends('parent_id')
+    def _compute_product_uom_qty(self):
+        super()._compute_product_uom_qty()
+        for line in self:
+            if line.parent_id.is_optional or line.parent_id.parent_id.is_optional:
+                line.product_uom_qty = 0
 
     #=== TOOLING ===#
 
     def _can_be_edited_on_portal(self):
         return self.order_id._can_be_edited_on_portal() and (
-            self.sale_order_option_ids
-            or self.product_id in self.order_id.sale_order_option_ids.product_id
+            self.parent_id.is_optional or self.parent_id.parent_id.is_optional
         )
