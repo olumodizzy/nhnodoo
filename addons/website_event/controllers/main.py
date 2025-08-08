@@ -283,6 +283,11 @@ class WebsiteEventController(http.Controller):
         slot_id = post.get('event_slot_id', False)
         # Availability check needed as the total number of tickets can exceed the event/slot available tickets
         availability_check = True
+        # Double check to verify that we are ordering fewer than 99 tickets per type
+        under_max_registration_limit_check = True
+        for ticket in tickets:
+            if under_max_registration_limit_check and ticket['quantity'] > 99:
+                under_max_registration_limit_check = False
         if event.seats_limited:
             ordered_seats = 0
             for ticket in tickets:
@@ -315,6 +320,7 @@ class WebsiteEventController(http.Controller):
             'event': event,
             'availability_check': availability_check,
             'default_first_attendee': default_first_attendee,
+            'under_max_registration_limit_check': under_max_registration_limit_check,
         })
 
     def _process_attendees_form(self, event, form_details):

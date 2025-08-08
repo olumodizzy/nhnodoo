@@ -87,9 +87,12 @@ class TestUi(HttpCaseWithUserDemo, HttpCaseWithUserPortal):
             'name': 'Design Fair New York',
             'date_begin': fields.Datetime.now() - relativedelta(days=15),
             'date_end': fields.Datetime.now() + relativedelta(days=15),
+            'seats_limited': True,
+            'seats_max': 69,
             'event_ticket_ids': [(0, 0, {
                 'name': 'Free',
-                'start_sale_datetime': fields.Datetime.now() - relativedelta(days=15)
+                'start_sale_datetime': fields.Datetime.now() - relativedelta(days=15),
+                'limit_max_per_order': 42,
             }), (0, 0, {
                 'name': 'Other',
                 'start_sale_datetime': fields.Datetime.now() - relativedelta(days=15)
