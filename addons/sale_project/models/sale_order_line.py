@@ -389,6 +389,10 @@ class SaleOrderLine(models.Model):
                         order=so_line.order_id.name,
                         product_name=so_line.product_id.name,
                     ))
+            # Handle milestones for task_global_project
+            project = map_sol_project.get(so_line.id) or so_line.order_id.project_id
+            if project:
+                so_line._handle_milestones(project)
 
     def _handle_milestones(self, project):
         self.ensure_one()
