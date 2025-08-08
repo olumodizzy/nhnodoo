@@ -9,6 +9,7 @@ access_event_track_tag_portal,event.track.tag,model_event_track_tag,base.group_p
 access_event_track_tag_employee,event.track.tag,model_event_track_tag,base.group_user,1,0,0,0
 access_event_track_tag_user,event.track.tag.user,model_event_track_tag,event.group_event_user,1,1,1,0
 access_event_track_tag_manager,event.track.tag.manager,model_event_track_tag,event.group_event_manager,1,1,1,1
+access_event_track_location_public,event.track.location,model_event_track_location,base.group_public,1,0,0,0
 access_event_track_location_user,event.track.location.user,model_event_track_location,event.group_event_user,1,1,1,0
 access_event_track_location_manager,event.track.location.manager,model_event_track_location,event.group_event_manager,1,1,1,1
 access_event_track_stage_public,event.track.stage,model_event_track_stage,base.group_public,1,0,0,0
