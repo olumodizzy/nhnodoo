@@ -1,0 +1,7 @@
+"id","account_asset_id","account_depreciation_id","account_depreciation_expense_id","name","method_number","method_period"
+"asset_machinery","sa_account_100108","sa_account_100109","sa_account_401002","Machinery & Tools","5","12"
+"asset_office","sa_account_100110","sa_account_100119","sa_account_401002","Furniture & Equipment","5","12"
+"asset_software","sa_account_100121","sa_account_100129","sa_account_401001","Computer Hardware & Software","3","12"
+"asset_cars","sa_account_100130","sa_account_100139","sa_account_401002","Motor Vehicles","5","12"
+"asset_cars_accessories","sa_account_100131","sa_account_100139","sa_account_401002","Vehicle Accessories","2","12"
+"asset_leasehold_improvement","sa_account_100141","sa_account_100149","sa_account_401002","Leasehold Improvement","10","12"
